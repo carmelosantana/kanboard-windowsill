@@ -4,10 +4,10 @@
     max-width: 100%;
     margin: 0 0 15px;
     padding: 10px 12px;
-    border: 1px solid var(--panel-border-color, #ddd);
+    border: 1px solid var(--border, var(--panel-border-color, #ddd));
     border-radius: 4px;
-    background: var(--panel-background-color, #fff);
-    color: var(--color-primary, #333);
+    background: var(--card, var(--panel-background-color, #fff));
+    color: var(--card-foreground, var(--color-primary, #333));
     overflow-wrap: anywhere;
 }
 
@@ -35,7 +35,7 @@
 .windowsill-wind,
 .windowsill-status,
 .windowsill-footer {
-    color: var(--color-light, #777);
+    color: var(--muted-foreground, var(--color-light, #777));
     font-size: 0.9em;
 }
 
@@ -74,7 +74,7 @@
     gap: 2px;
     min-width: 0;
     padding: 6px 4px;
-    border: 1px solid var(--color-lighter, #eee);
+    border: 1px solid var(--row-line, var(--color-lighter, #eee));
     border-radius: 4px;
     text-align: center;
 }
@@ -99,7 +99,7 @@
 }
 
 .windowsill-pop {
-    color: var(--link-color-primary, #36c);
+    color: var(--primary, var(--link-color-primary, #36c));
     font-size: 0.9em;
 }
 

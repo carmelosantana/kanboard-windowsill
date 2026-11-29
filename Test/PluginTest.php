@@ -29,7 +29,8 @@ class PluginTest extends Base
         $this->assertArrayHasKey('requires', $json);
         $this->assertArrayHasKey('recommends', $json);
         $this->assertSame([], $json['requires']);
-        $this->assertSame([], $json['recommends']);
+        $this->assertSame(['Harbor'], array_column($json['recommends'], 'plugin'));
+        $this->assertSame(['2.3.0'], array_column($json['recommends'], 'min_version'));
     }
 
     public function testNoOptionalPluginIsReferenced(): void

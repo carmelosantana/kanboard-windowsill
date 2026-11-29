@@ -315,10 +315,4 @@ class WidgetTest extends Base
         $this->assertSame(1, preg_match('/data-windowsill-state="pending" data-windowsill-refresh="'.preg_quote($prefix, '/').'&amp;csrf_token=([0-9a-f]+)"/', $html, $m));
         $this->assertTrue($this->container['token']->validateReusableCSRFToken($m[1]));
     }
-
-    public function testAssetsAreHooked(): void
-    {
-        $this->assertContains(['template' => 'plugins/Windowsill/Assets/css/windowsill.css'], $this->container['hook']->getListeners('template:layout:css'));
-        $this->assertContains(['template' => 'plugins/Windowsill/Assets/js/windowsill.js'], $this->container['hook']->getListeners('template:layout:js'));
-    }
 }

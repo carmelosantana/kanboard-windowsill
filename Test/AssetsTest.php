@@ -1,7 +1,10 @@
 <?php
 require_once 'tests/units/Base.php';
 
+use Kanboard\Core\Http\Request;
+use Kanboard\Core\Plugin\Loader;
 use KanboardTests\units\Base;
+use Symfony\Contracts\EventDispatcher\Event;
 
 class AssetsTest extends Base
 {
@@ -25,6 +28,48 @@ class AssetsTest extends Base
     {
         $this->assertNotSame('', trim((string) @file_get_contents(self::CSS)));
         $this->assertStringContainsString('window.KBWindowsill', (string) @file_get_contents(self::JS));
+    }
+
+    public static function assetRoutes(): array
+    {
+        return [
+            'project page' => ['ProjectViewController', 'show', '', false],
+            'dashboard widget' => ['DashboardController', 'show', '', true],
+            'dashboard action casing' => ['DashboardController', 'SHOW', '', true],
+            'dashboard tasks' => ['DashboardController', 'tasks', '', false],
+            'plugin dashboard' => ['DashboardController', 'show', 'OtherPlugin', false],
+            'weather settings' => ['WindowsillController', 'settings', 'Windowsill', true],
+            'widget refresh' => ['WindowsillController', 'widget', 'Windowsill', true],
+            'other plugin controller' => ['WindowsillController', 'settings', 'OtherPlugin', false],
+            'other Windowsill controller' => ['OtherController', 'show', 'Windowsill', false],
+        ];
+    }
+
+    /** @dataProvider assetRoutes */
+    public function testAssetsLoadOnlyOnOwnRoutes(
+        string $controller,
+        string $action,
+        string $plugin,
+        bool $expected
+    ): void {
+        unset($this->container['request']);
+        $this->container['request'] = new Request(
+            $this->container,
+            ['REQUEST_METHOD' => 'GET'],
+            compact('controller', 'action', 'plugin'),
+            [],
+            [],
+            []
+        );
+        (new Loader($this->container))->initializePlugin('Windowsill');
+        $this->container['router']->dispatch();
+        $this->dispatcher->dispatch(new Event(), 'app.bootstrap');
+
+        foreach (['css', 'js'] as $type) {
+            $assets = $this->container['helper']->hook->asset($type, 'template:layout:'.$type);
+            $path = 'plugins/Windowsill/Assets/'.$type.'/windowsill.'.$type;
+            $this->assertSame($expected, str_contains($assets, $path), $path.' on '.$controller.'::'.$action);
+        }
     }
 
     public function testTemplatesHaveNoScriptOrInlineHandlers(): void

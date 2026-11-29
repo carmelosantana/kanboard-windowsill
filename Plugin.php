@@ -49,6 +49,21 @@ class Plugin extends Base
                 'windowsill_refresh_url' => $this->windowsillService->refreshUrl(),
             ],
         ]);
+    }
+
+    public function onStartup(): void
+    {
+        $plugin = $this->router->getPlugin();
+        $controller = $this->router->getController();
+        $isDashboard = $plugin === ''
+            && strcasecmp($controller, 'DashboardController') === 0
+            && strcasecmp($this->router->getAction(), 'show') === 0;
+        $isWindowsill = $plugin === 'Windowsill' && strcasecmp($controller, 'WindowsillController') === 0;
+
+        if (!$isDashboard && !$isWindowsill) {
+            return;
+        }
+
         $this->hook->on('template:layout:css', ['template' => 'plugins/Windowsill/Assets/css/windowsill.css']);
         $this->hook->on('template:layout:js', ['template' => 'plugins/Windowsill/Assets/js/windowsill.js']);
     }

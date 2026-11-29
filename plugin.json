@@ -8,5 +8,11 @@
     "kanboard_version": ">=1.2.47",
     "php_version": ">=8.4",
     "requires": [],
-    "recommends": []
+    "recommends": [
+        {
+            "plugin": "Harbor",
+            "min_version": "2.3.0",
+            "reason": "Themes the dashboard weather widget"
+        }
+    ]
 }
