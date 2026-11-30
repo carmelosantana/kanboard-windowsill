@@ -1,7 +1,7 @@
 {
     "name": "Windowsill",
     "description": "A per-user weather widget on the Kanboard dashboard: current conditions and a three-day forecast.",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "author": "Carmelo Santana",
     "homepage": "https://github.com/carmelosantana/kanboard-windowsill",
     "license": "MIT",

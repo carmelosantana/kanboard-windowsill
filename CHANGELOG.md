@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## 0.2.0 — 2026-11-30
 
 - Theme the dashboard weather widget with Harbor 2.3.0 tokens and retain Kanboard theme fallbacks.
 - Load Windowsill CSS and JavaScript only on the dashboard overview and Windowsill routes.
