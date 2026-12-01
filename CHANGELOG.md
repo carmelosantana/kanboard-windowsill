@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Use Harbor's settings kit for the profile Weather page and place search results.
+
 ## 0.2.0 — 2026-11-30
 
 - Theme the dashboard weather widget with Harbor 2.3.0 tokens and retain Kanboard theme fallbacks.

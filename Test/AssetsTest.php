@@ -83,6 +83,32 @@ class AssetsTest extends Base
         }
     }
 
+    public function testKitModulesRequestSettingsOnlyForTheSettingsController(): void
+    {
+        (new Loader($this->container))->initializePlugin('Windowsill');
+        foreach ([
+            ['WindowsillController', 'settings', 'Windowsill', ['settings']],
+            ['WindowsillController', 'search', 'Windowsill', ['settings']],
+            ['WindowsillController', 'widget', 'Windowsill', []],
+            ['WindowsillController', 'units', 'Windowsill', []],
+            ['DashboardController', 'show', '', []],
+            ['OtherController', 'settings', 'Windowsill', []],
+            ['WindowsillController', 'settings', 'OtherPlugin', []],
+        ] as [$controller, $action, $plugin, $expected]) {
+            unset($this->container['request']);
+            $this->container['request'] = new Request(
+                $this->container, ['REQUEST_METHOD' => 'GET'], compact('controller', 'action', 'plugin'), [], [], []
+            );
+            $router = $this->container['router'];
+            $router->dispatch();
+            $requested = [];
+            $this->container['hook']->merge('kit:modules', $requested, [
+                $router->getController(), $router->getPlugin() ?: null,
+            ]);
+            $this->assertSame($expected, $requested, $controller.'::'.$action.' ('.$plugin.')');
+        }
+    }
+
     public function testOnlyExternalUrlIsTheAttributionLink(): void
     {
         $files = array_merge(self::files('Template', ['php']), self::files('Assets', ['css', 'js']));

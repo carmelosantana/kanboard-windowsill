@@ -41,6 +41,10 @@ class Plugin extends Base
             $this->route->addRoute('windowsill/'.$action, 'WindowsillController', $action, 'Windowsill');
         }
         $this->hook->on('template:user:sidebar:actions', ['template' => 'Windowsill:user/sidebar']);
+        $this->hook->on('kit:modules', fn (string $controller, ?string $plugin): array =>
+            $controller === 'WindowsillController' && $plugin === 'Windowsill'
+                && in_array(strtolower($this->router->getAction()), ['settings', 'search'], true) ? ['settings'] : []
+        );
         $this->hook->on('template:dashboard:show:before-filter-box', [
             'template' => 'Windowsill:dashboard/widget',
             // Only on your own dashboard: an admin viewing someone else's never sees their location.

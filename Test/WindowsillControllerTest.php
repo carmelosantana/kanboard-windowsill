@@ -60,18 +60,18 @@ class WindowsillControllerTest extends Base
         ], $json['results']);
     }
 
-    private function call(string $action, ?array $post = null, bool $csrf = true): string
+    private function call(string $action, ?array $post = null, bool $csrf = true, array $query = []): string
     {
         $this->html = '';
         $this->redirect = null;
         if ($post === null) {
-            $this->container['request'] = new Request($this->container, ['REQUEST_METHOD' => 'GET'], ['_' => '1'], [], [], []);
+            $this->container['request'] = new Request($this->container, ['REQUEST_METHOD' => 'GET'], $query + ['_' => '1'], [], [], []);
         } else {
             if ($csrf) {
                 $post['csrf_token'] = $this->container['token']->getCSRFToken();
             }
             $post = $post ?: ['_' => '1'];
-            $this->container['request'] = new Request($this->container, ['REQUEST_METHOD' => 'POST'], ['_' => '1'], $post, [], []);
+            $this->container['request'] = new Request($this->container, ['REQUEST_METHOD' => 'POST'], $query + ['_' => '1'], $post, [], []);
         }
         $resp = $this->createMock(Response::class);
         $resp->method('html')->willReturnCallback(function ($out) { $this->html = (string) $out; });
@@ -284,6 +284,29 @@ class WindowsillControllerTest extends Base
         $this->assertRedirectedToSettings();
         $this->assertSame('Location removed.', $this->container['flash']->getMessage('success'));
         $this->assertNull($this->store()->get($this->alice));
+    }
+
+    public function testSaveWritesOnlyTheSessionUser(): void
+    {
+        $this->seedLocation($this->alice);
+        $this->store()->save($this->bob, [
+            'name' => 'Berlin', 'admin1' => '', 'country_code' => 'DE', 'lat' => 52.52, 'lon' => 13.41,
+        ], 'us');
+        $aliceBefore = $this->store()->get($this->alice);
+        $bobBefore = $this->store()->get($this->bob);
+        $otherUser = ['user_id' => (string) $this->bob];
+
+        $html = $this->call('settings', query: $otherUser);
+        $this->assertStringContainsString($aliceBefore['label'], $html);
+        $this->assertStringNotContainsString($bobBefore['label'], $html);
+
+        $this->call('units', ['units' => 'metric'] + $otherUser, query: $otherUser);
+        $this->assertSame(array_replace($aliceBefore, ['units' => 'metric']), $this->store()->get($this->alice));
+        $this->assertSame($bobBefore, $this->store()->get($this->bob));
+
+        $this->call('remove', $otherUser, query: $otherUser);
+        $this->assertNull($this->store()->get($this->alice));
+        $this->assertSame($bobBefore, $this->store()->get($this->bob));
     }
 
     /**
