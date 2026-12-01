@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## 0.3.0 — 2026-12-01
 
 - Use Harbor's settings kit for the profile Weather page and place search results.
 

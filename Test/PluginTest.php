@@ -16,7 +16,7 @@ class PluginTest extends Base
     {
         $json = $this->json();
         $plugin = new Plugin($this->container);
-        $this->assertSame('0.2.0', $json['version']);
+        $this->assertSame('0.3.0', $json['version']);
         $this->assertSame($json['version'], $plugin->getPluginVersion());
         $this->assertSame('Windowsill', $json['name']);
         $this->assertSame($json['name'], $plugin->getPluginName());
