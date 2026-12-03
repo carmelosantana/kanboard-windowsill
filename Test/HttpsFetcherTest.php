@@ -289,6 +289,60 @@ class HttpsFetcherTest extends Base
         $this->assertFails($this->local(1), '/slow');
     }
 
+    public function testNoAdminProxyTurnsEveryProxyOff(): void
+    {
+        $this->assertSame(
+            [CURLOPT_PROXY => '', CURLOPT_NOPROXY => '*'],
+            HttpsFetcher::proxyOptions('', '3128', 'localhost', '', '')
+        );
+        $this->assertSame(
+            [CURLOPT_PROXY => '', CURLOPT_NOPROXY => '*'],
+            HttpsFetcher::proxyOptions('', '3128', 'localhost', 'user', 'secret'),
+            'credentials without a proxy host turn nothing on'
+        );
+    }
+
+    public function testAdminProxyIsUsedWithTheAdminsSettings(): void
+    {
+        $this->assertSame(
+            [CURLOPT_PROXY => 'proxy.internal', CURLOPT_PROXYPORT => '8080', CURLOPT_NOPROXY => 'localhost'],
+            HttpsFetcher::proxyOptions('proxy.internal', '8080', 'localhost', '', '')
+        );
+        $this->assertSame(
+            [
+                CURLOPT_PROXY => 'proxy.internal',
+                CURLOPT_PROXYPORT => '8080',
+                CURLOPT_NOPROXY => 'localhost',
+                CURLOPT_PROXYAUTH => CURLAUTH_BASIC,
+                CURLOPT_PROXYUSERPWD => 'user:secret',
+            ],
+            HttpsFetcher::proxyOptions('proxy.internal', '8080', 'localhost', 'user', 'secret')
+        );
+    }
+
+    public function testEnvironmentProxyIsIgnored(): void
+    {
+        $fetcher = $this->local();
+        $names = ['http_proxy', 'https_proxy', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY', 'no_proxy', 'NO_PROXY'];
+        $saved = [];
+        foreach ($names as $name) {
+            $saved[$name] = getenv($name);
+        }
+        try {
+            // Port 9 on loopback is closed: a request sent through this proxy fails.
+            foreach (['http_proxy', 'https_proxy', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY'] as $name) {
+                putenv($name.'=http://127.0.0.1:9');
+            }
+            putenv('no_proxy');
+            putenv('NO_PROXY');
+            $this->assertSame('{"ok":true}', $fetcher->get(self::url('/ok')));
+        } finally {
+            foreach ($saved as $name => $value) {
+                putenv($value === false ? $name : $name.'='.$value);
+            }
+        }
+    }
+
     public function testRegisteredTransportIsTheFetcher(): void
     {
         (new Plugin($this->container))->initialize();

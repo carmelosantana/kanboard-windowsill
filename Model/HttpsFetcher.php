@@ -85,20 +85,14 @@ class HttpsFetcher
         ]);
         self::limitProtocols($curl, $protocols);
 
-        // Proxy and TLS settings exactly as core's Client::doRequestWithCurl applies them.
+        // TLS as core's Client::doRequestWithCurl applies it.
         if (HTTP_VERIFY_SSL_CERTIFICATE === false) {
             curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 0);
             curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
         }
-        if (HTTP_PROXY_HOSTNAME) {
-            curl_setopt($curl, CURLOPT_PROXY, HTTP_PROXY_HOSTNAME);
-            curl_setopt($curl, CURLOPT_PROXYPORT, HTTP_PROXY_PORT);
-            curl_setopt($curl, CURLOPT_NOPROXY, HTTP_PROXY_EXCLUDE);
-        }
-        if (HTTP_PROXY_USERNAME) {
-            curl_setopt($curl, CURLOPT_PROXYAUTH, CURLAUTH_BASIC);
-            curl_setopt($curl, CURLOPT_PROXYUSERPWD, HTTP_PROXY_USERNAME.':'.HTTP_PROXY_PASSWORD);
-        }
+        curl_setopt_array($curl, self::proxyOptions(
+            HTTP_PROXY_HOSTNAME, HTTP_PROXY_PORT, HTTP_PROXY_EXCLUDE, HTTP_PROXY_USERNAME, HTTP_PROXY_PASSWORD
+        ));
 
         $ok = curl_exec($curl);
         $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
@@ -111,6 +105,24 @@ class HttpsFetcher
             throw new ProviderException('Provider returned an unexpected status');
         }
         return $body;
+    }
+
+    /**
+     * Only the admin's proxy (Kanboard's HTTP_PROXY_* settings) is ever used. With none configured,
+     * every proxy is off: left unset, libcurl reads https_proxy, HTTPS_PROXY and all_proxy from the
+     * environment. An empty CURLOPT_PROXY disables them and NOPROXY '*' bypasses any that remain.
+     */
+    public static function proxyOptions(string $host, string $port, string $exclude, string $username, string $password): array
+    {
+        if ($host === '') {
+            return [CURLOPT_PROXY => '', CURLOPT_NOPROXY => '*'];
+        }
+        $options = [CURLOPT_PROXY => $host, CURLOPT_PROXYPORT => $port, CURLOPT_NOPROXY => $exclude];
+        if ($username !== '') {
+            $options[CURLOPT_PROXYAUTH] = CURLAUTH_BASIC;
+            $options[CURLOPT_PROXYUSERPWD] = $username.':'.$password;
+        }
+        return $options;
     }
 
     /**
