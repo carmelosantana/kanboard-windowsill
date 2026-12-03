@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 — 2026-12-03
+
+- Security: weather requests no longer go through a proxy taken from the server's environment
+  (`https_proxy`, `all_proxy`). Only the proxy an admin sets in Kanboard's `HTTP_PROXY_*` settings is used;
+  with none set, requests go direct.
+
 ## 0.3.0 — 2026-12-01
 
 - Use Harbor's settings kit for the profile Weather page and place search results.
