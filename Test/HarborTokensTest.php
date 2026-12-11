@@ -12,6 +12,8 @@ class HarborTokensTest extends TestCase
         '--card-foreground',
         '--muted-foreground',
         '--primary',
+        '--radius-lg',
+        '--radius-md',
         '--row-line',
     ];
 

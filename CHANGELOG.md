@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 — 2026-12-11
+
+- The dashboard widget header is no longer drawn as a bar; quieter buttons and theme radii.
+
 ## 0.3.1 — 2026-12-03
 
 - Security: weather requests no longer go through a proxy taken from the server's environment
