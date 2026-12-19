@@ -145,4 +145,36 @@ class AssetsTest extends Base
         $this->assertMatchesRegularExpression('/tpl\.innerHTML\s*=/', $js);
         $this->assertDoesNotMatchRegularExpression('/\b(eval|document\.write|insertAdjacentHTML|outerHTML)\b/', $js);
     }
+
+    // Found in the live check: the 24-hour strip stretched the dashboard column (628 px of page scroll at 1280),
+    // and the hours' screen-reader text, positioned against an ancestor outside the strip, widened the page.
+    public function testTheHourlyStripCannotWidenThePage(): void
+    {
+        $css = file_get_contents(__DIR__.'/../Assets/css/windowsill.css');
+
+        $this->assertMatchesRegularExpression('/\n\.windowsill \{[^}]*\bcontain: inline-size;/', $css);
+        $this->assertMatchesRegularExpression('/\n\.windowsill-hours \{[^}]*\boverflow-x: auto;/', $css);
+        $this->assertMatchesRegularExpression('/\n\.windowsill-hour \{[^}]*\bposition: relative;/', $css);
+    }
+
+    // Found in the live check without Harbor: core styles every <header> (padding, border, white background), which
+    // put the place name, white text, on a white box over the art.
+    public function testTheCardHeaderUndoesCoresHeaderBox(): void
+    {
+        $css = file_get_contents(__DIR__.'/../Assets/css/windowsill.css');
+        $this->assertSame(1, preg_match('/\n\.windowsill-header \{([^}]*)\}/', $css, $m));
+
+        foreach (['padding: 0;', 'margin: 0;', 'border: 0;', 'background: none;'] as $rule) {
+            $this->assertStringContainsString($rule, $m[1]);
+        }
+    }
+
+    // Found in the live check without Harbor: core's dark theme sets --color-lighter to #efefef (a text colour), so
+    // tiles and row lines that fell back to it turned near-white under pale text. Fallbacks tint currentColor instead.
+    public function testFallbacksNeverUseCoresLighterColour(): void
+    {
+        $css = file_get_contents(__DIR__.'/../Assets/css/windowsill.css');
+
+        $this->assertStringNotContainsString('--color-lighter', $css);
+    }
 }

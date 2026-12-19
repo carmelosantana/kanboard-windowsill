@@ -12,6 +12,8 @@
     --windowsill-hot: var(--destructive, #c2410c);
     box-sizing: border-box;
     max-width: 100%;
+    /* The hourly strip scrolls inside the card; without this its width stretches the dashboard column. */
+    contain: inline-size;
     margin: 0 0 15px;
     overflow: hidden;
     border: 1px solid var(--border, var(--panel-border-color, #ddd));
@@ -107,6 +109,11 @@
 }
 
 .windowsill-header {
+    /* Core styles every <header> as a bordered white bar; this one sits on the art. */
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -137,7 +144,7 @@
 .windowsill-glass {
     border: 1px solid var(--border, var(--panel-border-color, #ddd));
     border-radius: var(--radius-md, 6px);
-    background: var(--muted, var(--color-lighter, #f4f4f4));
+    background: var(--muted, color-mix(in srgb, currentColor 9%, transparent));
 }
 
 .windowsill-has-art .windowsill-glass {
@@ -367,7 +374,7 @@
     display: flex;
     gap: 4px;
     padding: 8px 14px 0;
-    border-bottom: 1px solid var(--row-line, var(--color-lighter, #eee));
+    border-bottom: 1px solid var(--row-line, color-mix(in srgb, currentColor 14%, transparent));
 }
 
 .windowsill-tabs button {
@@ -421,13 +428,15 @@
 }
 
 .windowsill-hour {
+    /* Holds its screen-reader text inside the scrolling strip, so the text can't widen the page. */
+    position: relative;
     display: grid;
     flex: 0 0 64px;
     justify-items: center;
     gap: 2px;
     padding: 8px 4px;
     border-radius: var(--radius-md, 6px);
-    background: var(--muted, var(--color-lighter, #f4f4f4));
+    background: var(--muted, color-mix(in srgb, currentColor 9%, transparent));
     scroll-snap-align: start;
 }
 
@@ -468,7 +477,7 @@
 }
 
 .windowsill-day:nth-child(odd) {
-    background: var(--muted, var(--color-lighter, #f4f4f4));
+    background: var(--muted, color-mix(in srgb, currentColor 9%, transparent));
 }
 
 .windowsill-day-art {
@@ -499,7 +508,7 @@
 
 .windowsill-almanac :is(th, td) {
     padding: 6px 8px;
-    border-bottom: 1px solid var(--row-line, var(--color-lighter, #eee));
+    border-bottom: 1px solid var(--row-line, color-mix(in srgb, currentColor 14%, transparent));
     text-align: right;
 }
 
