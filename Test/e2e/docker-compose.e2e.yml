@@ -1,0 +1,41 @@
+# Throwaway Kanboard stacks for Windowsill's live check (never real data).
+# Run from the harness root (~/Projects/Kanboard/kanboard-plugins):
+#   docker compose -f Windowsill/Test/e2e/docker-compose.e2e.yml up -d
+#   docker compose -f Windowsill/Test/e2e/docker-compose.e2e.yml down -v      # when done
+# harbor: Windowsill + Harbor on :8094.  bare: Windowsill alone on :8095 (the no-Harbor fallback).
+# Both reach the real Open-Meteo APIs; the seeded people and places are made up.
+name: kb-e2e-windowsill
+
+x-kanboard: &kanboard
+  image: kanboard/kanboard:latest
+  entrypoint: ["/bin/bash", "/usr/local/bin/entrypoint-dev.sh"]
+  network_mode: bridge
+  tmpfs:
+    - /var/www/app/plugins:mode=0777
+
+services:
+  harbor:
+    <<: *kanboard
+    container_name: kb-e2e-windowsill
+    ports: ["127.0.0.1:8094:80"]
+    environment:
+      APPLICATION_URL: http://localhost:8094/
+    volumes:
+      - ../../../testing/entrypoint-dev.sh:/usr/local/bin/entrypoint-dev.sh:ro
+      - harbor-data:/var/www/app/data
+      - ../..:/var/www/app/plugins/Windowsill:ro
+      - ../../../Harbor:/var/www/app/plugins/Harbor:ro
+  bare:
+    <<: *kanboard
+    container_name: kb-e2e-windowsill-bare
+    ports: ["127.0.0.1:8095:80"]
+    environment:
+      APPLICATION_URL: http://localhost:8095/
+    volumes:
+      - ../../../testing/entrypoint-dev.sh:/usr/local/bin/entrypoint-dev.sh:ro
+      - bare-data:/var/www/app/data
+      - ../..:/var/www/app/plugins/Windowsill:ro
+
+volumes:
+  harbor-data:
+  bare-data:
