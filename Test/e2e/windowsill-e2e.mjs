@@ -279,6 +279,8 @@ check('F7 per user: alice stays None', sql("SELECT value FROM user_has_metadata 
 check('F8 US: °F and mph', /°F$/.test(await bcard.locator('.windowsill-temp').innerText()) && / mph$/.test(await bcard.locator('[data-windowsill-gauge="wind"] .windowsill-gauge-value').innerText()));
 const bobHours = await bcard.locator('.windowsill-hour-time').allInnerTexts();
 check('F3/F8 12-hour times for US', bobHours.slice(1).every((t) => /^\d{1,2} (AM|PM)$/.test(t)), bobHours.slice(1, 4).join(','));
+const bobDaylight = await bcard.locator('.windowsill-daylight-labels').innerText();
+check('F8 US: sunrise and sunset on the 12-hour clock', /\d{1,2}:\d{2} AM[\s\S]*\d{1,2}:\d{2} PM/.test(bobDaylight), bobDaylight.replace(/\s+/g, ' '));
 const bobAqi = await bcard.locator('[data-windowsill-gauge="aqi"] .windowsill-gauge-label').innerText();
 check('F8 US AQI for US units', /^US AQI · \S/.test(bobAqi) || (await bcard.locator('[data-windowsill-gauge="aqi"] .windowsill-gauge-value').innerText()) === '—', bobAqi);
 await shot(bob.page, `${mode}-desktop-dark-toon`);
