@@ -60,7 +60,17 @@ class LocationStoreTest extends Base
         $id = $this->user('alice');
         $this->assertSame('metric', $this->store()->save($id, self::springfield(['country_code' => 'DE']))['units']);
         $this->assertSame('us', $this->store()->save($id, self::springfield(['country_code' => 'DE']), 'us')['units']);
-        $this->assertSame('metric', $this->store()->save($id, self::springfield(['country_code' => '']))['units']);
+        $this->assertSame('metric', $this->store()->save($this->user('bob'), self::springfield(['country_code' => '']))['units']);
+    }
+
+    public function testSavingWithoutUnitsKeepsTheOnesAlreadyChosen(): void
+    {
+        $id = $this->user('alice');
+        $this->store()->save($id, self::springfield(['country_code' => 'DE']), 'us');
+
+        $this->assertSame('us', $this->store()->save($id, self::springfield(['country_code' => 'DE']))['units']);
+        $this->assertSame('metric', $this->store()->save($id, self::springfield(), 'metric')['units']);
+        $this->assertSame('metric', $this->store()->save($id, self::springfield())['units']);
     }
 
     public function testLabelSkipsEmptyPartsAndTruncatesMultibyte(): void

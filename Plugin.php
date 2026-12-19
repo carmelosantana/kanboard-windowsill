@@ -81,6 +81,10 @@ class Plugin extends Base
 
         $this->hook->on('template:layout:css', ['template' => 'plugins/Windowsill/Assets/css/windowsill.css']);
         $this->hook->on('template:layout:js', ['template' => 'plugins/Windowsill/Assets/js/windowsill.js']);
+        // The forms script is for the pages with forms; the widget's own refresh request renders no layout.
+        if ($isWindowsill && in_array(strtolower($this->router->getAction()), ['settings', 'search'], true)) {
+            $this->hook->on('template:layout:js', ['template' => 'plugins/Windowsill/Assets/js/windowsill-settings.js']);
+        }
     }
 
     public function getPluginName(): string        { return 'Windowsill'; }

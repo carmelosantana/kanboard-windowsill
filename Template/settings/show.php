@@ -1,11 +1,14 @@
+<?php
+use Kanboard\Plugin\Windowsill\Helper\WindowsillHelper as H;
+?>
 <div class="page-header">
     <h2><?= t('Weather') ?></h2>
 </div>
 
-<div data-slot="settings-page" data-layout="split" data-scope="user">
+<div class="windowsill-settings" data-slot="settings-page" data-layout="split" data-scope="user">
     <div data-slot="settings-intro">
         <?php if ($location): ?>
-            <p><?= t('Your location:') ?> <strong><?= $this->text->e($location['label']) ?></strong></p>
+            <p><?= t('Your location:') ?> <strong><?= $this->text->e($location['label']) ?></strong> · <?= $this->url->link(t('See it on your dashboard'), 'DashboardController', 'show') ?></p>
         <?php else: ?>
             <p><?= t('No location set. Search for a place to show the weather on your dashboard.') ?></p>
         <?php endif ?>
@@ -15,7 +18,7 @@
         <form method="post" action="<?= $this->url->href('WindowsillController', 'units', ['plugin' => 'Windowsill']) ?>" data-settings-form autocomplete="off">
             <?= $this->form->csrf() ?>
             <section data-slot="settings-section">
-                <header><h3><?= t('Location') ?></h3></header>
+                <header><h3><?= t('Dashboard card') ?></h3></header>
                 <div data-part="body">
                     <div data-slot="setting" data-width="sm">
                         <?= $this->form->label(t('Units'), 'units') ?>
@@ -25,16 +28,24 @@
                             <p data-part="error" id="windowsill-units-error" hidden></p>
                         </div>
                     </div>
-                </div>
-            </section>
-            <section data-slot="settings-section">
-                <header><h3><?= t('Card') ?></h3></header>
-                <div data-part="body">
-                    <div data-slot="setting" data-width="sm">
-                        <?= $this->form->label(t('Card art'), 'art') ?>
+                    <div data-slot="setting" data-kind="radio" data-width="full">
+                        <span class="windowsill-setting-label" data-part="label" id="windowsill-art-label"><?= t('Card art') ?></span>
                         <p class="form-help" data-part="desc" id="windowsill-art-desc"><?= t('The pictures behind the dashboard card. None shows a plain card.') ?></p>
                         <div data-part="control">
-                            <?= $this->form->select('art', $art_options, ['art' => $art], [], ['aria-describedby="windowsill-art-desc"']) ?>
+                            <div class="windowsill-art-choices" role="radiogroup" aria-labelledby="windowsill-art-label" aria-describedby="windowsill-art-desc">
+                                <?php foreach ($art_options as $value => $label): ?>
+                                    <?php $sample = H::artPath($value, 'partly-cloudy-day') ?>
+                                    <label class="windowsill-art-choice">
+                                        <input type="radio" name="art" value="<?= $this->text->e($value) ?>"<?= $value === $art ? ' checked' : '' ?>>
+                                        <?php if ($sample !== null): ?>
+                                            <img class="windowsill-art-sample" src="<?= $this->text->e($this->windowsill->asset($sample)) ?>" alt="" width="1200" height="500" decoding="async">
+                                        <?php else: ?>
+                                            <span class="windowsill-art-sample windowsill-art-sample-plain" aria-hidden="true"></span>
+                                        <?php endif ?>
+                                        <span class="windowsill-art-name"><?= $this->text->e($label) ?></span>
+                                    </label>
+                                <?php endforeach ?>
+                            </div>
                             <p data-part="error" id="windowsill-art-error" hidden></p>
                         </div>
                     </div>
@@ -43,26 +54,16 @@
             <div class="form-actions" data-slot="save-bar">
                 <span data-part="state" role="status"><?= t('All changes saved') ?></span>
                 <button type="reset" class="btn" data-action="discard"><?= t('Discard') ?></button>
-                <button type="submit" class="btn btn-blue"><?= t('Save') ?></button>
+                <button type="submit" class="btn btn-blue" data-windowsill-busy-label="<?= $this->text->e(t('Saving…')) ?>"><?= t('Save') ?></button>
             </div>
         </form>
     <?php endif ?>
 
-    <section data-slot="settings-section" data-own-actions>
-        <header><h3><?= t('Find a place') ?></h3></header>
-        <form data-part="body" method="post" action="<?= $this->url->href('WindowsillController', 'search', ['plugin' => 'Windowsill']) ?>" autocomplete="off">
-            <?= $this->form->csrf() ?>
-            <div data-slot="setting" data-width="md">
-                <?= $this->form->label(t('City or town'), 'q') ?>
-                <p class="form-help" data-part="desc" id="windowsill-search-desc"><?= t('City or town, 2 to 100 characters.') ?></p>
-                <div data-part="control">
-                    <?= $this->form->text('q', [], [], ['required', 'minlength="2"', 'maxlength="100"', 'aria-describedby="windowsill-search-desc"']) ?>
-                    <p data-part="error" id="windowsill-search-error" hidden></p>
-                    <button type="submit" class="btn btn-blue"><?= t('Search') ?></button>
-                </div>
-            </div>
-        </form>
-    </section>
+    <?= $this->render('Windowsill:settings/search', [
+        'query' => $query, 'places' => $places, 'search_error' => $search_error,
+        // Focus goes to the field when searching is the next thing to do: no place yet, or a search to correct.
+        'autofocus' => $search_error !== null || (!$location && $places === null),
+    ]) ?>
 
     <?php if ($location): ?>
         <section data-slot="settings-section" data-own-actions>
@@ -74,7 +75,7 @@
                     <div data-part="control">
                         <form method="post" action="<?= $this->url->href('WindowsillController', 'remove', ['plugin' => 'Windowsill']) ?>">
                             <?= $this->form->csrf() ?>
-                            <button type="submit" class="btn btn-red"><?= t('Remove location') ?></button>
+                            <button type="submit" class="btn btn-red" data-windowsill-busy-label="<?= $this->text->e(t('Removing…')) ?>"><?= t('Remove location') ?></button>
                         </form>
                     </div>
                 </div>

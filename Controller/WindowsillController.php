@@ -16,57 +16,45 @@ class WindowsillController extends BaseController
 {
     public function settings(): void
     {
-        $this->renderSettings('Windowsill:settings/show', [
-            'location' => $this->windowsillLocation->get($this->userSession->getId()),
-            'art' => $this->windowsillLocation->art($this->userSession->getId()),
-            'art_options' => [
-                'realistic' => t('Realistic'),
-                'toon' => t('Toon'),
-                'none' => t('None'),
-            ],
-        ]);
+        $this->renderSettings();
     }
 
+    /**
+     * Answers the settings page with the places found, or with the reason on the field and the typed text kept.
+     */
     public function search(): void
     {
         $this->checkCSRFForm();
         $query = $this->request->getValues()['q'] ?? null;
+        $typed = is_string($query) && mb_check_encoding($query, 'UTF-8') ? mb_substr(trim($query), 0, 100, 'UTF-8') : '';
         // Validated before any budget is taken, so malformed posts spend nothing.
         if (!OpenMeteoClient::isValidQuery($query)) {
-            $this->flash->failure(t('Enter 2 to 100 characters.'));
-            $this->redirectToSettings();
+            $this->renderSettings($typed, null, t('Enter 2 to 100 characters.'));
             return;
         }
 
         $userId = $this->userSession->getId();
         $now = time();
         if (!$this->windowsillBudget->take('search_'.$userId, Budget::USER_SEARCH, 60, $now)) {
-            $this->flash->failure(t('Too many searches. Try again in a minute.'));
-            $this->redirectToSettings();
+            $this->renderSettings($typed, null, t('Too many searches. Try again in a minute.'));
             return;
         }
         if (!$this->windowsillBudget->takeProviderCall($userId, $now)) {
-            $this->flash->failure(t('Weather lookups are paused for now. Try again later.'));
-            $this->redirectToSettings();
+            $this->renderSettings($typed, null, t('Weather lookups are paused for now. Try again later.'));
             return;
         }
 
         try {
             $places = $this->windowsillClient->searchPlaces($query);
         } catch (\InvalidArgumentException $e) {
-            $this->flash->failure(t('Enter 2 to 100 characters.'));
-            $this->redirectToSettings();
+            $this->renderSettings($typed, null, t('Enter 2 to 100 characters.'));
             return;
         } catch (ProviderException $e) {
-            $this->flash->failure(t('Place search is unavailable right now.'));
-            $this->redirectToSettings();
+            $this->renderSettings($typed, null, t('Place search is unavailable right now.'));
             return;
         }
 
-        $this->renderSettings('Windowsill:settings/results', [
-            'query' => trim($query),
-            'places' => $places,
-        ]);
+        $this->renderSettings($typed, $places);
     }
 
     public function save(): void
@@ -144,14 +132,37 @@ class WindowsillController extends BaseController
         ]));
     }
 
-    private function renderSettings(string $template, array $params): void
+    /**
+     * The settings page, with the state of a place search when one was just made; a scripted search gets the
+     * search section alone.
+     */
+    private function renderSettings(string $query = '', ?array $places = null, ?string $searchError = null): void
     {
-        $this->response->html($this->helper->layout->user($template, $params + [
+        // The page's script posts the search itself and swaps this section in; everything else gets the page.
+        if ($this->request->isAjax() && $this->request->isPost()) {
+            $this->response->html($this->template->render('Windowsill:settings/search', [
+                'query' => $query, 'places' => $places, 'search_error' => $searchError, 'autofocus' => false,
+            ]));
+            return;
+        }
+
+        $userId = $this->userSession->getId();
+        $this->response->html($this->helper->layout->user('Windowsill:settings/show', [
             'user' => $this->currentUser(),
+            'location' => $this->windowsillLocation->get($userId),
+            'art' => $this->windowsillLocation->art($userId),
+            'art_options' => [
+                'realistic' => t('Realistic'),
+                'toon' => t('Toon'),
+                'none' => t('None'),
+            ],
             'unit_options' => [
                 'us' => t('US (°F, mph)'),
                 'metric' => t('Metric (°C, km/h)'),
             ],
+            'query' => $query,
+            'places' => $places,
+            'search_error' => $searchError,
         ]));
     }
 

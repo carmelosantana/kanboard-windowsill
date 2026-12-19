@@ -114,4 +114,26 @@ class WindowsillHelperTest extends Base
         $this->assertSame('plugins/Windowsill/Assets/icons/humidity.svg', H::iconPath('humidity'));
         $this->assertSame('plugins/Windowsill/Assets/icons/unknown.svg', H::iconPath('../../x'));
     }
+
+    public static function dayLengths(): array
+    {
+        return [
+            'short winter day' => ['08:12', '15:54', '7 h 42 min'],
+            'whole hours' => ['06:00', '18:00', '12 h'],
+            'under an hour' => ['11:40', '12:25', '45 min'],
+            'no sunrise' => [null, '15:54', null],
+            'no sunset' => ['08:12', null, null],
+            'sunset not after sunrise' => ['15:54', '08:12', null],
+            'same minute' => ['12:00', '12:00', null],
+        ];
+    }
+
+    /**
+     * @dataProvider dayLengths
+     */
+    #[DataProvider('dayLengths')]
+    public function testDayLength(?string $sunrise, ?string $sunset, ?string $expected): void
+    {
+        $this->assertSame($expected, H::dayLength($sunrise, $sunset));
+    }
 }

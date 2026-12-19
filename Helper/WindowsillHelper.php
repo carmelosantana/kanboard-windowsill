@@ -53,6 +53,24 @@ class WindowsillHelper extends Base
         return $set > $rise ? self::percent((float) $minutes, (float) $rise, (float) $set) : null;
     }
 
+    /** Sunrise to sunset as "7 h 42 min" ("12 h", "45 min"), or null without both or when sunset is not later. */
+    public static function dayLength(?string $sunrise, ?string $sunset): ?string
+    {
+        if ($sunrise === null || $sunset === null) {
+            return null;
+        }
+        $length = self::minutes($sunset) - self::minutes($sunrise);
+        if ($length <= 0) {
+            return null;
+        }
+        $hours = intdiv($length, 60);
+        $minutes = $length % 60;
+        return implode(' ', array_filter([
+            $hours > 0 ? t('%d h', $hours) : '',
+            $minutes > 0 ? t('%d min', $minutes) : '',
+        ]));
+    }
+
     /** `YYYY-MM-DDTHH:00` → "3 PM" (US units) or "15:00" (metric). */
     public static function hourLabel(string $time, string $units): string
     {

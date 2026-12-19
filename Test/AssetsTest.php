@@ -40,8 +40,9 @@ class AssetsTest extends Base
             'dashboard action casing' => ['DashboardController', 'SHOW', '', true],
             'dashboard tasks' => ['DashboardController', 'tasks', '', false],
             'plugin dashboard' => ['DashboardController', 'show', 'OtherPlugin', false],
-            'weather settings' => ['WindowsillController', 'settings', 'Windowsill', true],
-            'widget refresh' => ['WindowsillController', 'widget', 'Windowsill', true],
+            'weather settings' => ['WindowsillController', 'settings', 'Windowsill', true, true],
+            'place search' => ['WindowsillController', 'search', 'Windowsill', true, true],
+            'widget refresh' => ['WindowsillController', 'widget', 'Windowsill', true, false],
             'other plugin controller' => ['WindowsillController', 'settings', 'OtherPlugin', false],
             'other Windowsill controller' => ['OtherController', 'show', 'Windowsill', false],
         ];
@@ -53,7 +54,8 @@ class AssetsTest extends Base
         string $controller,
         string $action,
         string $plugin,
-        bool $expected
+        bool $expected,
+        bool $settings = false
     ): void {
         unset($this->container['request']);
         $this->container['request'] = new Request(
@@ -73,6 +75,22 @@ class AssetsTest extends Base
             $path = 'plugins/Windowsill/Assets/'.$type.'/windowsill.'.$type;
             $this->assertSame($expected, str_contains($assets, $path), $path.' on '.$controller.'::'.$action);
         }
+        // The forms script belongs to the settings pages; the dashboard never loads it.
+        $this->assertSame($settings, str_contains(
+            $this->container['helper']->hook->asset('js', 'template:layout:js'),
+            'plugins/Windowsill/Assets/js/windowsill-settings.js'
+        ), 'windowsill-settings.js on '.$controller.'::'.$action);
+    }
+
+    public function testTheSettingsScriptIsAFileThatDeclaresItsEntryPoints(): void
+    {
+        $this->assertStringContainsString('window.KBWindowsillSettings', (string) @file_get_contents(__DIR__.'/../Assets/js/windowsill-settings.js'));
+    }
+
+    public function testTheSearchFormCarriesTheWordsTheScriptShowsForAnUnsearchableText(): void
+    {
+        $search = file_get_contents(__DIR__.'/../Template/settings/search.php');
+        $this->assertStringContainsString("data-windowsill-invalid=\"<?= \$this->text->e(t('Enter 2 to 100 characters.')) ?>\"", $search);
     }
 
     public function testTemplatesHaveNoScriptOrInlineHandlers(): void
@@ -176,5 +194,57 @@ class AssetsTest extends Base
         $css = file_get_contents(__DIR__.'/../Assets/css/windowsill.css');
 
         $this->assertStringNotContainsString('--color-lighter', $css);
+    }
+
+    public function testEveryAnimationStopsForReducedMotion(): void
+    {
+        $css = preg_replace('~/\*.*?\*/~s', '', file_get_contents(self::CSS));
+        $this->assertSame(1, preg_match('~@media \(prefers-reduced-motion: reduce\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}~', $css, $reduced));
+        $rest = str_replace($reduced[0], '', $css);
+
+        foreach (['windowsill-pulse', 'windowsill-fade', 'windowsill-spin'] as $name) {
+            $this->assertStringContainsString('@keyframes '.$name, $rest);
+        }
+        $this->assertGreaterThanOrEqual(3, preg_match_all('~([^{}]+)\{[^{}]*\banimation:\s*windowsill-[a-z]+~', $rest, $animated));
+        foreach ($animated[1] as $selector) {
+            $selector = trim($selector);
+            $this->assertMatchesRegularExpression(
+                '~'.preg_quote($selector, '~').'[^{}]*\{[^{}]*animation: none~',
+                $reduced[1],
+                $selector.' keeps moving under reduced motion'
+            );
+        }
+        $this->assertDoesNotMatchRegularExpression('~transition:\s*+(?!none)~', $reduced[1]);
+    }
+
+    public function testKeyboardFocusShowsOnTheHoursAndTheArtChoice(): void
+    {
+        $css = file_get_contents(self::CSS);
+        $this->assertMatchesRegularExpression('~\.windowsill-hours:focus-visible\s*\{[^}]*outline:~', $css);
+        $this->assertMatchesRegularExpression('~\.windowsill-art-choice:has\(input:focus-visible\)\s*\{[^}]*outline:~', $css);
+        $this->assertMatchesRegularExpression('~\.windowsill-art-choice:has\(input:checked\)\s*\{[^}]*border-color:~', $css);
+    }
+
+    // The settings kit styles the page when Harbor is there. Our rules for its slots carry no weight of their
+    // own, so the kit always wins; only Windowsill's own classes are styled at full weight.
+    public function testRulesForKitSlotsNeverOutrankTheKit(): void
+    {
+        $css = preg_replace('~/\*.*?\*/~s', '', file_get_contents(self::CSS));
+        preg_match_all('~(?:^|\})\s*([^{}@]+)\{~', $css, $rules);
+        $slotRules = 0;
+        foreach ($rules[1] as $selectors) {
+            foreach (explode(',', $selectors) as $selector) {
+                $selector = trim($selector);
+                if (!str_contains($selector, 'data-slot=') && !str_contains($selector, 'data-part=')) {
+                    continue;
+                }
+                $slotRules++;
+                $this->assertStringStartsWith(':where(.windowsill-settings', $selector);
+                $outside = preg_replace('~:where\((?:[^()]++|\((?:[^()]++)*\))*\)~', '', $selector);
+                $this->assertDoesNotMatchRegularExpression('~[.\[#:]~', $outside, $selector.' has weight outside :where()');
+            }
+        }
+        $this->assertGreaterThan(0, $slotRules);
+        $this->assertStringContainsString('class="windowsill-settings"', file_get_contents(__DIR__.'/../Template/settings/show.php'));
     }
 }

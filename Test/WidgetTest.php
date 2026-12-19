@@ -104,7 +104,7 @@ class WidgetTest extends Base
         $html = $this->render(self::vm('fresh'));
 
         $this->assertStringContainsString('<section class="windowsill" data-windowsill-state="fresh" data-windowsill-art="realistic"', $html);
-        foreach (['Berlin, Land Berlin, DE', '36°F', 'Partly cloudy', 'Feels like 28°', '9 mph', 'Today', 'Tue', 'Wed', self::ATTRIBUTION, 'href="'.$this->settingsHref().'"', '86%', 'Humidity', 'US AQI · Moderate', 'Daylight', '8:12 AM', '3:54 PM'] as $needle) {
+        foreach (['Berlin, Land Berlin, DE', '36°F', 'Partly cloudy', 'Feels like 28°', '9 mph', 'Today', 'Tue', 'Wed', self::ATTRIBUTION, 'href="'.$this->settingsHref().'"', '86%', 'Humidity', 'Daylight', '8:12 AM', '3:54 PM'] as $needle) {
             $this->assertStringContainsString($needle, $html);
         }
         $this->assertStringNotContainsString('data-windowsill-refresh', $html);
@@ -237,8 +237,36 @@ class WidgetTest extends Base
         $this->assertStringContainsString('style="--pct: 56%"', $html, 'UV 6.2 of 11');
         $this->assertStringContainsString('UV index · High', $html);
         $this->assertStringContainsString('data-windowsill-gauge="aqi" data-windowsill-level="5"', $html);
-        $this->assertStringContainsString('European AQI · Very poor', $html);
         $this->assertStringContainsString('style="--pct: 85%"', $html);
+    }
+
+    public static function aqiLabels(): array
+    {
+        return [
+            'metric' => ['metric', ['scale' => 'eu', 'value' => 85, 'pm25' => null], 'European AQI · Very poor', 'European AQI'],
+            'US' => ['us', ['scale' => 'us', 'value' => 75, 'pm25' => null], 'US AQI · Moderate', 'US AQI'],
+        ];
+    }
+
+    /**
+     * The tile shows "AQI · Fair" so it stays on one line beside the others; the scale's name is still there for
+     * a screen reader and on hover.
+     *
+     * @dataProvider aqiLabels
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('aqiLabels')]
+    public function testTheAirQualityTileNamesItsScaleWithoutWrapping(string $units, array $aqi, string $read, string $scale): void
+    {
+        $vm = self::vm('fresh', true, ['units' => $units]);
+        $vm['forecast']['aqi'] = $aqi;
+        $tile = \Dom\HTMLDocument::createFromString('<!DOCTYPE html><body>'.$this->render($vm), LIBXML_NOERROR)
+            ->querySelector('[data-windowsill-gauge="aqi"]');
+        $label = $tile->querySelector('.windowsill-gauge-label');
+
+        $this->assertSame($read, trim(preg_replace('/\s+/', ' ', $label->textContent)));
+        $this->assertSame($scale, $tile->getAttribute('title'));
+        $hidden = $label->querySelector('.windowsill-sr');
+        $this->assertSame(explode(' ', $scale)[0], trim($hidden->textContent), 'only the scale\'s first word is kept from view');
     }
 
     public function testDaylightPosition(): void
@@ -328,15 +356,52 @@ class WidgetTest extends Base
         $this->assertStringNotContainsString('Loading weather', $html);
     }
 
-    public function testPendingWithoutForecastShowsLoading(): void
+    public function testPendingWithoutForecastShowsASkeletonOfTheCard(): void
     {
         $url = '/?a=1&b="2"';
-        $html = $this->render(self::vm('pending', false), $url);
+        $html = $this->render(self::vm('pending', false, ['label' => 'Zürich <b>']), $url);
+        $section = \Dom\HTMLDocument::createFromString('<!DOCTYPE html><body>'.$html, LIBXML_NOERROR)->querySelector('section.windowsill');
 
         $this->assertStringContainsString('data-windowsill-refresh="'.htmlspecialchars($url, ENT_QUOTES, 'UTF-8').'"', $html);
-        $this->assertStringContainsString('Loading weather…', $html);
+        $this->assertSame('true', $section->getAttribute('aria-busy'));
+        $this->assertSame('Zürich <b>', trim($section->querySelector('.windowsill-header .windowsill-label')->textContent), 'the place is known before its weather is');
+        $this->assertSame('Loading weather…', trim($section->querySelector('.windowsill-sr[role="status"]')->textContent));
+        $skeleton = $section->querySelector('.windowsill-skeleton[aria-hidden="true"]');
+        $this->assertNotNull($skeleton);
+        $this->assertNotNull($skeleton->querySelector('.windowsill-skeleton-now'));
+        $this->assertCount(5, $skeleton->querySelectorAll('.windowsill-skeleton-gauge'), 'one block per gauge, so the card keeps its shape');
+        $this->assertNotNull($section->querySelector('.windowsill-skeleton-panel[aria-hidden="true"]'), 'and one for the forecast below, so the dashboard does not jump');
+        $this->assertSame('', trim($skeleton->textContent));
+        $this->assertSame('', trim($section->querySelector('.windowsill-skeleton-panel')->textContent));
         $this->assertStringContainsString('<noscript>Weather needs JavaScript to load.</noscript>', $html);
         $this->assertStringNotContainsString('as of', $html);
+        $this->assertStringNotContainsString('style=', $html);
+    }
+
+    public function testOnlyAPendingCardWithoutAForecastIsBusy(): void
+    {
+        $this->assertStringNotContainsString('aria-busy', $this->render(self::vm('pending')));
+        $this->assertStringNotContainsString('aria-busy', $this->render(self::vm('fresh')));
+        $this->assertStringNotContainsString('windowsill-skeleton', $this->render(self::vm('unavailable', false)));
+    }
+
+    public function testTheHourlyStripCanBeScrolledFromTheKeyboard(): void
+    {
+        $html = $this->render(self::vm('fresh'));
+        $strip = \Dom\HTMLDocument::createFromString('<!DOCTYPE html><body>'.$html, LIBXML_NOERROR)->querySelector('ol.windowsill-hours');
+
+        $this->assertSame('0', $strip->getAttribute('tabindex'));
+        $this->assertSame('Next 24 hours', $strip->getAttribute('aria-label'));
+    }
+
+    public function testDaylightSaysHowLongTheDayIs(): void
+    {
+        // Sunrise 08:12, sunset 15:54.
+        $html = $this->render(self::vm('fresh'));
+        $label = \Dom\HTMLDocument::createFromString('<!DOCTYPE html><body>'.$html, LIBXML_NOERROR)
+            ->querySelector('[data-windowsill-gauge="daylight"] .windowsill-gauge-label');
+
+        $this->assertSame('Daylight · 7 h 42 min', trim($label->textContent));
     }
 
     public function testPendingCarriesRetryAfterWhenThrottled(): void
@@ -353,13 +418,22 @@ class WidgetTest extends Base
         $this->assertStringNotContainsString('data-windowsill-retry-after', $this->render(self::vm('fresh', true, ['retry_after' => 5])));
     }
 
-    public function testUnset(): void
+    public function testUnsetInvitesYouToChooseAPlace(): void
     {
         $html = $this->render(self::vm('unset', false));
+        $section = \Dom\HTMLDocument::createFromString('<!DOCTYPE html><body>'.$html, LIBXML_NOERROR)->querySelector('section.windowsill');
 
-        $this->assertStringContainsString('data-windowsill-state="unset"', $html);
-        $this->assertStringContainsString('Set your location to see the weather.', $html);
+        $this->assertSame('unset', $section->getAttribute('data-windowsill-state'));
+        $empty = $section->querySelector('.windowsill-empty');
+        $this->assertNotNull($empty);
+        $icon = $empty->querySelector('img.windowsill-icon');
+        $this->assertSame('', $icon->getAttribute('alt'));
+        $this->assertFileExists(dirname(__DIR__).'/'.explode('plugins/Windowsill/', $icon->getAttribute('src'), 2)[1]);
+        $this->assertSame('Set your location to see the weather.', trim($empty->querySelector('.windowsill-empty-text')->textContent));
+        $link = $empty->querySelector('a.btn');
+        $this->assertSame('Choose a place', trim($link->textContent));
         $this->assertStringContainsString('href="'.$this->settingsHref().'"', $html);
+        $this->assertCount(1, $section->querySelectorAll('a'), 'one thing to do');
     }
 
     public function testUnavailable(): void

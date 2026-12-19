@@ -45,6 +45,7 @@ class LocationStore extends Base
 
     /**
      * @param array $place Place shape; values may be form strings.
+     * @param ?string $units null keeps the user's current units, or takes the country's for a first place.
      * @throws \InvalidArgumentException for an invalid place or unit.
      * @throws \RuntimeException when the location could not be stored.
      */
@@ -68,7 +69,8 @@ class LocationStore extends Base
             throw new \InvalidArgumentException('Place name is required.');
         }
 
-        $units ??= strtoupper($parts['country_code']) === 'US' ? 'us' : 'metric';
+        // No units given: the ones already chosen stand; a first place takes its country's.
+        $units ??= $this->get($userId)['units'] ?? (strtoupper($parts['country_code']) === 'US' ? 'us' : 'metric');
         self::checkUnits($units);
 
         $label = mb_substr(implode(', ', array_filter($parts, fn ($p) => $p !== '')), 0, self::LABEL_MAX, 'UTF-8');

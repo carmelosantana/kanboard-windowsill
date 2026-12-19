@@ -33,13 +33,18 @@ if ($forecast !== null) {
     $aqi = $forecast['aqi'];
     $aqiCategory = $aqi === null ? null : WeatherCodes::aqiCategory($aqi['scale'], $aqi['value']);
     $daylight = $todayRow === null ? null : H::daylight($todayRow['sunrise'], $todayRow['sunset'], $minutes);
+    $dayLength = $todayRow === null ? null : H::dayLength($todayRow['sunrise'], $todayRow['sunset']);
     $scale = H::weekScale($days);
     $almanac = $vm['almanac'] ?? null;
 }
 ?>
-<section class="windowsill" data-windowsill-state="<?= $this->text->e($state) ?>"<?php if ($state === 'pending'): ?> data-windowsill-refresh="<?= $this->text->e($windowsill_refresh_url ?? '') ?>"<?php if ($vm['retry_after'] > 0): ?> data-windowsill-retry-after="<?= (int) $vm['retry_after'] ?>"<?php endif ?><?php endif ?> data-windowsill-art="<?= $this->text->e($art) ?>">
+<section class="windowsill" data-windowsill-state="<?= $this->text->e($state) ?>"<?php if ($state === 'pending'): ?> data-windowsill-refresh="<?= $this->text->e($windowsill_refresh_url ?? '') ?>"<?php if ($vm['retry_after'] > 0): ?> data-windowsill-retry-after="<?= (int) $vm['retry_after'] ?>"<?php endif ?><?php endif ?> data-windowsill-art="<?= $this->text->e($art) ?>"<?php if ($state === 'pending' && $forecast === null): ?> aria-busy="true"<?php endif ?>>
 <?php if ($state === 'unset'): ?>
-    <p class="windowsill-message"><?= $this->url->link(t('Set your location to see the weather.'), 'WindowsillController', 'settings', ['plugin' => 'Windowsill']) ?></p>
+    <div class="windowsill-empty">
+        <?= $icon('partly-cloudy-day', 'windowsill-icon windowsill-icon-now') ?>
+        <p class="windowsill-empty-text"><?= t('Set your location to see the weather.') ?></p>
+        <?= $this->url->link(t('Choose a place'), 'WindowsillController', 'settings', ['plugin' => 'Windowsill'], false, 'btn btn-blue') ?>
+    </div>
 <?php elseif ($forecast !== null): ?>
     <div class="windowsill-hero<?= $heroArt !== null ? ' windowsill-has-art' : '' ?>">
         <?php if ($heroArt !== null): ?>
@@ -90,11 +95,12 @@ if ($forecast !== null) {
                     <span class="windowsill-gauge-label"><?= t('UV index') ?></span>
                 <?php endif ?>
             </li>
-            <li class="windowsill-gauge windowsill-glass" data-windowsill-gauge="aqi"<?php if ($aqiCategory !== null): ?> data-windowsill-level="<?= (int) $aqiCategory['level'] ?>"<?php endif ?>>
+            <li class="windowsill-gauge windowsill-glass" data-windowsill-gauge="aqi"<?php if ($aqiCategory !== null): ?> data-windowsill-level="<?= (int) $aqiCategory['level'] ?>" title="<?= $this->text->e($aqi['scale'] === 'eu' ? t('European AQI') : t('US AQI')) ?>"<?php endif ?>>
                 <?php if ($aqi !== null): ?>
                     <span class="windowsill-ring" style="--pct: <?= WeatherCodes::aqiFill($aqi['scale'], $aqi['value']) ?>%"><?= $icon('aqi') ?></span>
                     <span class="windowsill-gauge-value"><?= (int) $aqi['value'] ?></span>
-                    <span class="windowsill-gauge-label"><?= $aqi['scale'] === 'eu' ? t('European AQI') : t('US AQI') ?> · <?= $this->text->e($aqiCategory['label']) ?></span>
+                    <?php // "AQI · Fair" fits one line beside the other tiles; the scale's name stays for a screen reader and on hover. ?>
+                    <span class="windowsill-gauge-label"><span class="windowsill-sr"><?= $aqi['scale'] === 'eu' ? t('European') : t('US') ?></span> <?= t('AQI') ?> · <?= $this->text->e($aqiCategory['label']) ?></span>
                 <?php else: ?>
                     <span class="windowsill-ring" style="--pct: 0%"><?= $icon('aqi') ?></span>
                     <span class="windowsill-gauge-value"><?= $dash ?></span>
@@ -118,7 +124,7 @@ if ($forecast !== null) {
                 <?php else: ?>
                     <span class="windowsill-gauge-value"><?= $dash ?></span>
                 <?php endif ?>
-                <span class="windowsill-gauge-label"><?= t('Daylight') ?></span>
+                <span class="windowsill-gauge-label"><?= t('Daylight') ?><?= $daylight !== null && $dayLength !== null ? ' · '.$this->text->e($dayLength) : '' ?></span>
             </li>
         </ul>
     </div>
@@ -132,7 +138,7 @@ if ($forecast !== null) {
     <div class="windowsill-panel" id="windowsill-panel-hourly" role="tabpanel" aria-labelledby="windowsill-tab-hourly">
         <h3 class="windowsill-panel-title"><?= t('Hourly') ?></h3>
         <?php if ($hours !== []): ?>
-            <ol class="windowsill-hours">
+            <ol class="windowsill-hours" tabindex="0" aria-label="<?= $this->text->e(t('Next 24 hours')) ?>">
                 <?php foreach ($hours as $i => $hour): ?>
                     <li class="windowsill-hour" data-windowsill-time="<?= $this->text->e($hour['time']) ?>">
                         <span class="windowsill-hour-time"><?= $i === 0 && substr($hour['time'], 0, 13) === substr($localNow, 0, 13) ? t('Now') : $this->text->e(H::hourLabel($hour['time'], $units)) ?></span>
@@ -208,7 +214,20 @@ if ($forecast !== null) {
         <?= $settingsLink ?>
     </footer>
 <?php elseif ($state === 'pending'): ?>
-    <p class="windowsill-message"><?= t('Loading weather…') ?></p>
+    <?php // The card's own shape while the first forecast loads, so the dashboard does not jump when it arrives. ?>
+    <div class="windowsill-hero">
+        <header class="windowsill-header">
+            <span class="windowsill-label"><?= $this->text->e($vm['location']['label'] ?? '') ?></span>
+        </header>
+        <span class="windowsill-sr" role="status"><?= t('Loading weather…') ?></span>
+        <div class="windowsill-skeleton" aria-hidden="true">
+            <span class="windowsill-skeleton-now"></span>
+            <span class="windowsill-skeleton-gauges">
+                <?php for ($i = 0; $i < 5; $i++): ?><span class="windowsill-skeleton-gauge"></span><?php endfor ?>
+            </span>
+        </div>
+    </div>
+    <div class="windowsill-skeleton windowsill-skeleton-panel" aria-hidden="true"></div>
     <noscript><?= t('Weather needs JavaScript to load.') ?></noscript>
 <?php else: ?>
     <p class="windowsill-message"><?= t('Weather is unavailable right now.') ?></p>

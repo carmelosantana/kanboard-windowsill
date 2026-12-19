@@ -62,7 +62,7 @@ class WindowsillControllerTest extends Base
         ], $json['results']);
     }
 
-    private function call(string $action, ?array $post = null, bool $csrf = true, array $query = []): string
+    private function call(string $action, ?array $post = null, bool $csrf = true, array $query = [], array $server = []): string
     {
         $this->html = '';
         $this->redirect = null;
@@ -73,7 +73,7 @@ class WindowsillControllerTest extends Base
                 $post['csrf_token'] = $this->container['token']->getCSRFToken();
             }
             $post = $post ?: ['_' => '1'];
-            $this->container['request'] = new Request($this->container, ['REQUEST_METHOD' => 'POST'], $query + ['_' => '1'], $post, [], []);
+            $this->container['request'] = new Request($this->container, $server + ['REQUEST_METHOD' => 'POST'], $query + ['_' => '1'], $post, [], []);
         }
         $resp = $this->createMock(Response::class);
         $resp->method('html')->willReturnCallback(function ($out) { $this->html = (string) $out; });
@@ -99,6 +99,28 @@ class WindowsillControllerTest extends Base
     private function store()
     {
         return $this->container['windowsillLocation'];
+    }
+
+    private function dom(string $html): \Dom\HTMLDocument
+    {
+        return \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    }
+
+    /** The search answered the settings page itself, with the message on the field and the typed text kept. */
+    private function assertSearchError(string $html, string $message, string $typed): void
+    {
+        $this->assertNull($this->redirect, 'a refused search answers the page, it does not redirect');
+        $this->assertNull(session_get('flash')['failure'] ?? null, 'the message is on the field, not in a flash');
+        $dom = $this->dom($html);
+        $input = $dom->querySelector('[data-windowsill-search] form[method="post"] input[name="q"]');
+        $this->assertNotNull($input);
+        $this->assertSame($typed, $input->getAttribute('value') ?? '');
+        $this->assertSame('true', $input->getAttribute('aria-invalid'));
+        $this->assertSame('windowsill-search-desc windowsill-search-error', $input->getAttribute('aria-describedby'));
+        $error = $dom->getElementById('windowsill-search-error');
+        $this->assertFalse($error->hasAttribute('hidden'));
+        $this->assertSame($message, trim($error->textContent));
+        $this->assertNull($dom->querySelector('[data-windowsill-results]'));
     }
 
     private function seedLocation(int $userId): void
@@ -140,17 +162,66 @@ class WindowsillControllerTest extends Base
         $this->assertSame(5, substr_count($html, 'action="'.$this->href('save').'"'));
         $this->assertStringContainsString('name="lat" value="37.21533"', $html);
         $this->assertStringContainsString('Missouri', $html);
-        $this->assertStringContainsString('<option value="us" selected="selected">', $html, 'US places default to US units');
-        $this->assertStringNotContainsString('No places found.', $html);
+        $this->assertStringNotContainsString('name="units"', $html, 'one button per place: units are a setting, not a step');
+        $this->assertStringNotContainsString('No places found', $html);
+        $this->assertSame('5 places for “Springfield”', trim($this->dom($html)->querySelector('[data-windowsill-results] [role="status"]')->textContent));
     }
 
-    public function testSearchDefaultsNonUsPlacesToMetric(): void
+    public function testSearchKeepsTheRestOfTheSettingsPage(): void
+    {
+        $this->seedLocation($this->alice);
+        $this->places(self::fixturePlaces());
+
+        $html = $this->call('search', ['q' => 'Springfield']);
+
+        $this->assertStringContainsString('action="'.$this->href('units').'"', $html);
+        $this->assertStringContainsString('action="'.$this->href('remove').'"', $html);
+        $this->assertSame('Springfield', $this->dom($html)->querySelector('input[name="q"]')->getAttribute('value'));
+    }
+
+    public function testAScriptedSearchGetsOnlyTheSearchSection(): void
+    {
+        $this->seedLocation($this->alice);
+        $this->places(self::fixturePlaces());
+
+        $html = $this->call('search', ['q' => 'Springfield'], true, [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+
+        $body = $this->dom('<!DOCTYPE html><body>'.$html)->body;
+        $this->assertSame(1, $body->childElementCount, 'one element: the section the script swaps in');
+        $section = $body->firstElementChild;
+        $this->assertSame('SECTION', $section->tagName);
+        $this->assertTrue($section->hasAttribute('data-windowsill-search'));
+        $this->assertCount(5, $section->querySelectorAll('[data-windowsill-results] [data-part="record"]'));
+        $this->assertSame('Springfield', $section->querySelector('input[name="q"]')->getAttribute('value'));
+        $this->assertStringNotContainsString($this->href('remove'), $html);
+        $this->assertStringNotContainsString('data-settings-form', $html);
+    }
+
+    public function testAScriptedSearchGetsItsErrorInTheSameSection(): void
+    {
+        $this->clientNeverCalled();
+
+        $html = $this->call('search', ['q' => 'a'], true, [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+
+        $this->assertStringStartsWith('<section', ltrim($html));
+        $this->assertSearchError($html, 'Enter 2 to 100 characters.', 'a');
+    }
+
+    public function testAScriptedSearchStillNeedsTheFormToken(): void
+    {
+        $this->clientNeverCalled();
+
+        $this->expectException(AccessForbiddenException::class);
+        $this->call('search', ['q' => 'Springfield'], false, [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+    }
+
+    public function testOnePlaceIsCountedInTheSingular(): void
     {
         $this->places([['name' => 'Berlin', 'admin1' => 'Land Berlin', 'country_code' => 'DE', 'lat' => 52.52, 'lon' => 13.41]]);
 
-        $html = $this->call('search', ['q' => 'Berlin']);
+        $html = $this->call('search', ['q' => ' Berlin ']);
 
-        $this->assertStringContainsString('<option value="metric" selected="selected">', $html);
+        $this->assertSame('1 place for “Berlin”', trim($this->dom($html)->querySelector('[data-windowsill-results] [role="status"]')->textContent));
     }
 
     public function testSearchEscapesProviderText(): void
@@ -183,31 +254,64 @@ class WindowsillControllerTest extends Base
 
         $html = $this->call('search', ['q' => 'Nowhere']);
 
-        $this->assertStringContainsString('No places found.', $html);
+        $dom = $this->dom($html);
+        $this->assertSame('No places found for “Nowhere”. Check the spelling or try a larger town nearby.',
+            trim($dom->querySelector('[data-windowsill-results] [role="status"]')->textContent));
+        $this->assertNull($dom->querySelector('[data-windowsill-results] [data-slot="record-list"]'));
     }
 
-    public function testSearchQueryOutOfRangeFlashes(): void
+    public function testSearchQueryOutOfRangeShowsTheErrorOnTheField(): void
+    {
+        $this->clientNeverCalled();
+
+        $html = $this->call('search', ['q' => 'a']);
+
+        $this->assertSearchError($html, 'Enter 2 to 100 characters.', 'a');
+    }
+
+    public function testSearchRefusedByTheProviderClientShowsTheErrorOnTheField(): void
     {
         $client = $this->createMock(OpenMeteoClient::class);
         $client->method('searchPlaces')->willThrowException(new \InvalidArgumentException('x'));
         $this->container['windowsillClient'] = $client;
 
-        $this->call('search', ['q' => 'a']);
-
-        $this->assertRedirectedToSettings();
-        $this->assertSame('Enter 2 to 100 characters.', $this->container['flash']->getMessage('failure'));
+        $this->assertSearchError($this->call('search', ['q' => 'Berlin']), 'Enter 2 to 100 characters.', 'Berlin');
     }
 
-    public function testSearchProviderFailureFlashes(): void
+    public function testSearchProviderFailureShowsTheErrorOnTheField(): void
     {
         $client = $this->createMock(OpenMeteoClient::class);
         $client->method('searchPlaces')->willThrowException(new ProviderException('x'));
         $this->container['windowsillClient'] = $client;
 
-        $this->call('search', ['q' => 'Berlin']);
+        $html = $this->call('search', ['q' => 'Berlin']);
 
-        $this->assertRedirectedToSettings();
-        $this->assertSame('Place search is unavailable right now.', $this->container['flash']->getMessage('failure'));
+        $this->assertSearchError($html, 'Place search is unavailable right now.', 'Berlin');
+    }
+
+    public function testAnOverlongQueryIsEchoedCutToTheFieldsLimit(): void
+    {
+        $this->clientNeverCalled();
+
+        $html = $this->call('search', ['q' => str_repeat('é', 150)]);
+
+        $this->assertSearchError($html, 'Enter 2 to 100 characters.', str_repeat('é', 100));
+    }
+
+    public static function malformedQueries(): array
+    {
+        return ['q array' => [['q' => ['x']]], 'q missing' => [[]]];
+    }
+
+    /**
+     * @dataProvider malformedQueries
+     */
+    #[DataProvider('malformedQueries')]
+    public function testMalformedQueriesDoNotCrash(array $post): void
+    {
+        $this->clientNeverCalled();
+
+        $this->assertSearchError($this->call('search', $post), 'Enter 2 to 100 characters.', '');
     }
 
     public static function postActions(): array
@@ -261,6 +365,28 @@ class WindowsillControllerTest extends Base
         $this->assertSame('metric', $this->store()->get($this->alice)['units']);
     }
 
+    public function testPickingANewPlaceKeepsTheUnitsYouChose(): void
+    {
+        $this->seedLocation($this->alice);
+        $this->call('units', ['units' => 'metric']);
+
+        $this->call('save', ['name' => 'Portland', 'admin1' => 'Oregon', 'country_code' => 'US', 'lat' => '45.52', 'lon' => '-122.68']);
+
+        $location = $this->store()->get($this->alice);
+        $this->assertSame('Portland, Oregon, US', $location['label']);
+        $this->assertSame('metric', $location['units'], 'a US place would default to US units; the choice already made stands');
+    }
+
+    public function testAFirstPlaceTakesItsCountrysUnits(): void
+    {
+        $this->call('save', ['name' => 'Portland', 'admin1' => 'Oregon', 'country_code' => 'US', 'lat' => '45.52', 'lon' => '-122.68']);
+        $this->assertSame('us', $this->store()->get($this->alice)['units']);
+
+        $this->loginAs($this->bob);
+        $this->call('save', ['name' => 'Berlin', 'admin1' => '', 'country_code' => 'DE', 'lat' => '52.52', 'lon' => '13.41']);
+        $this->assertSame('metric', $this->store()->get($this->bob)['units']);
+    }
+
     public function testSaveInvalidFlashesAndStoresNothing(): void
     {
         $this->call('save', ['name' => 'Nowhere', 'admin1' => '', 'country_code' => 'US', 'lat' => '200', 'lon' => '0']);
@@ -288,19 +414,58 @@ class WindowsillControllerTest extends Base
         $this->assertNull($this->store()->get($this->alice));
     }
 
-    public function testSettingsShowsTheCardArtChoice(): void
+    public function testSettingsShowsTheCardArtAsAPictureChoice(): void
     {
         $this->seedLocation($this->alice);
 
-        $html = $this->call('settings');
-        $this->assertMatchesRegularExpression('/<label for="form-art"\s*>Card art<\/label>/', $html);
-        $this->assertMatchesRegularExpression('/<select name="art" id="form-art"[^>]*>/', $html);
-        $this->assertStringContainsString('<option value="realistic" selected="selected">Realistic</option>', $html);
-        $this->assertStringContainsString('<option value="toon">Toon</option>', $html);
-        $this->assertStringContainsString('<option value="none">None</option>', $html);
+        $group = $this->dom($this->call('settings'))->querySelector('form[data-settings-form] [role="radiogroup"]');
+        $this->assertNotNull($group);
+        $choices = [];
+        foreach ($group->querySelectorAll('label') as $label) {
+            $radio = $label->querySelector('input[type="radio"][name="art"]');
+            $this->assertNotNull($radio);
+            $choices[$radio->getAttribute('value')] = [trim($label->textContent), $radio->hasAttribute('checked'), $label->querySelector('img')?->getAttribute('src')];
+        }
+        $this->assertSame([
+            'realistic' => ['Realistic', true, '/plugins/Windowsill/Assets/art/realistic/partly-cloudy-day.webp'],
+            'toon' => ['Toon', false, '/plugins/Windowsill/Assets/art/toon/partly-cloudy-day.webp'],
+            'none' => ['None', false, null],
+        ], $choices);
+        foreach ($group->querySelectorAll('img') as $img) {
+            $this->assertSame('', $img->getAttribute('alt'), 'the label names the choice; the picture is decoration');
+            $this->assertFileExists(dirname(__DIR__).substr($img->getAttribute('src'), strlen('/plugins/Windowsill')));
+        }
 
         $this->store()->setArt($this->alice, 'toon');
-        $this->assertStringContainsString('<option value="toon" selected="selected">Toon</option>', $this->call('settings'));
+        $checked = $this->dom($this->call('settings'))->querySelectorAll('input[name="art"][checked]');
+        $this->assertCount(1, $checked);
+        $this->assertSame('toon', $checked->item(0)->getAttribute('value'));
+    }
+
+    public function testTheSearchFieldTakesFocusOnlyWhenItIsTheNextThingToDo(): void
+    {
+        $focused = fn (string $html): bool => $this->dom($html)->querySelector('input[name="q"]')->hasAttribute('autofocus');
+
+        $this->assertTrue($focused($this->call('settings')), 'no location yet: searching is the only thing to do');
+        $this->clientNeverCalled();
+        $this->assertTrue($focused($this->call('search', ['q' => 'a'])), 'a refused search puts you back in the field');
+
+        $this->places(self::fixturePlaces());
+        $this->assertFalse($focused($this->call('search', ['q' => 'Springfield'])), 'with places listed, the field is done');
+        $this->seedLocation($this->alice);
+        $this->assertFalse($focused($this->call('settings')));
+    }
+
+    public function testTheIntroLinksToTheDashboardOnceALocationIsSet(): void
+    {
+        // The URL helper is asked after call() has set the request up.
+        $link = fn (string $html) => $this->dom($html)->querySelector(
+            '[data-slot="settings-intro"] a[href="'.$this->container['helper']->url->to('DashboardController', 'show').'"]'
+        );
+
+        $this->assertNull($link($this->call('settings')));
+        $this->seedLocation($this->alice);
+        $this->assertSame('See it on your dashboard', trim($link($this->call('settings'))?->textContent ?? ''));
     }
 
     public function testUnitsFormSavesTheCardArt(): void
@@ -433,8 +598,6 @@ class WindowsillControllerTest extends Base
     {
         $place = ['name' => 'Berlin', 'admin1' => '', 'country_code' => 'DE', 'lat' => '52.52', 'lon' => '13.41'];
         return [
-            'q array' => ['search', ['q' => ['x']], 'Enter 2 to 100 characters.'],
-            'q missing' => ['search', [], 'Enter 2 to 100 characters.'],
             'lat array' => ['save', ['lat' => ['1']] + $place, 'That location is not valid.'],
             'name missing' => ['save', array_diff_key($place, ['name' => 1]), 'That location is not valid.'],
             'name array' => ['save', ['name' => ['Berlin']] + $place, 'That location is not valid.'],
@@ -503,9 +666,7 @@ class WindowsillControllerTest extends Base
             $this->assertNull($this->redirect, "search $i");
         }
 
-        $this->assertSame('', $this->call('search', ['q' => 'Springfield']));
-        $this->assertRedirectedToSettings();
-        $this->assertSame('Too many searches. Try again in a minute.', $this->container['flash']->getMessage('failure'));
+        $this->assertSearchError($this->call('search', ['q' => 'Springfield']), 'Too many searches. Try again in a minute.', 'Springfield');
     }
 
     public function testGlobalMinuteBudgetRefusesAnotherUsersSearch(): void
@@ -520,9 +681,7 @@ class WindowsillControllerTest extends Base
         }
         $this->loginAs($this->bob);
 
-        $this->assertSame('', $this->call('search', ['q' => 'Springfield']));
-        $this->assertRedirectedToSettings();
-        $this->assertSame('Weather lookups are paused for now. Try again later.', $this->container['flash']->getMessage('failure'));
+        $this->assertSearchError($this->call('search', ['q' => 'Springfield']), 'Weather lookups are paused for now. Try again later.', 'Springfield');
     }
 
     public function testInvalidQueriesSpendNoBudget(): void
@@ -533,8 +692,8 @@ class WindowsillControllerTest extends Base
 
         for ($i = 0; $i < 20; $i++) {
             $post = [['q' => 'x'], ['q' => ' '], ['q' => str_repeat('a', 101)], ['q' => ['Paris']]][$i % 4];
-            $this->assertSame('', $this->call('search', $post), "invalid $i");
-            $this->assertSame('Enter 2 to 100 characters.', $this->container['flash']->getMessage('failure'));
+            $this->assertStringContainsString('Enter 2 to 100 characters.', $this->call('search', $post), "invalid $i");
+            $this->assertNull($this->redirect);
         }
         $this->assertSame(0, $this->container['db']->table(\Kanboard\Model\SettingModel::TABLE)->like('option', 'windowsill_budget_%')->count());
 
@@ -552,8 +711,6 @@ class WindowsillControllerTest extends Base
             ]));
         }
 
-        $this->assertSame('', $this->call('search', ['q' => 'Springfield']));
-        $this->assertRedirectedToSettings();
-        $this->assertSame('Weather lookups are paused for now. Try again later.', $this->container['flash']->getMessage('failure'));
+        $this->assertSearchError($this->call('search', ['q' => 'Springfield']), 'Weather lookups are paused for now. Try again later.', 'Springfield');
     }
 }

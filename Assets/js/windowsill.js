@@ -111,6 +111,7 @@
     }
 
     function fail(doc, el) {
+        el.removeAttribute('aria-busy');
         if (el.querySelector('.windowsill-now')) {
             var status = doc.createElement('p');
             status.className = 'windowsill-status';

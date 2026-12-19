@@ -35,22 +35,33 @@ final class SettingsContractTest extends Base
         $page = $this->page($html);
 
         $this->assertStringContainsString('Springfield, Missouri, US', $page->querySelector('[data-slot="settings-intro"]')->textContent);
-        $this->assertSame(['Location', 'Card', 'Find a place', 'Remove location'], $this->sectionTitles($page));
+        $this->assertSame(['Dashboard card', 'Find a place', 'Remove location'], $this->sectionTitles($page));
 
         $form = $page->querySelector('form[data-settings-form]');
         $this->assertPostForm($form, 'units');
-        $this->assertField($form->querySelector('[data-slot="settings-section"]'), 'units', 'sm',
-            'How the dashboard widget shows temperature and wind.');
+        $card = $form->querySelector('[data-slot="settings-section"]');
+        $this->assertCount(1, $form->querySelectorAll('[data-slot="settings-section"]'));
+        $this->assertField($card, 'units', 'sm', 'How the dashboard widget shows temperature and wind.');
         $this->assertNotNull($form->querySelector('select[name="units"] option[value="metric"][selected]'));
-        $card = $form->querySelectorAll('[data-slot="settings-section"]')->item(1);
-        $this->assertNotNull($card);
-        $this->assertField($card, 'art', 'sm', 'The pictures behind the dashboard card. None shows a plain card.');
-        $this->assertNotNull($form->querySelector('select[name="art"] option[value="realistic"][selected]'));
+
+        $art = $card->querySelector('[data-slot="setting"][data-kind="radio"][data-width="full"]');
+        $this->assertNotNull($art);
+        $group = $art->querySelector('[data-part="control"] [role="radiogroup"]');
+        $this->assertNotNull($group);
+        $label = $art->querySelector('[data-part="label"]');
+        $desc = $art->querySelector('[data-part="desc"].form-help');
+        $this->assertSame('Card art', trim($label->textContent));
+        $this->assertSame('The pictures behind the dashboard card. None shows a plain card.', trim($desc->textContent));
+        $this->assertSame($label->id, $group->getAttribute('aria-labelledby'));
+        $this->assertSame($desc->id, $group->getAttribute('aria-describedby'));
+        $this->assertCount(3, $group->querySelectorAll('label > input[type="radio"][name="art"]'));
+        $this->assertNotNull($group->querySelector('input[name="art"][value="realistic"][checked]'));
+        $this->assertNotNull($art->querySelector('[data-part="control"] > [data-part="error"][hidden][id]'));
         $this->assertSame('All changes saved', trim($form->querySelector('[data-part="state"][role="status"]')->textContent));
         $this->assertSame('Discard', trim($form->querySelector('button[data-action="discard"]')->textContent));
         $this->assertSearch($page, '');
 
-        $remove = $page->querySelectorAll('[data-slot="settings-section"]')->item(3);
+        $remove = $page->querySelectorAll('[data-slot="settings-section"]')->item(2);
         $this->assertTrue($remove->hasAttribute('data-own-actions'));
         $this->assertFalse($remove->hasAttribute('data-tone'));
         $this->assertFalse($form->contains($remove));
@@ -76,7 +87,7 @@ final class SettingsContractTest extends Base
         $this->assertSearch($page, '');
     }
 
-    public function testResultsRenderTheScopedNoStoreContract(): void
+    public function testResultsRenderInsideTheFindAPlaceSection(): void
     {
         $places = [
             ['name' => 'Berlin', 'admin1' => '', 'country_code' => 'DE', 'lat' => 52.52, 'lon' => 13.41],
@@ -90,18 +101,21 @@ final class SettingsContractTest extends Base
         $this->assertSettingsContract($html, 'split', self::CONTENT, 'user', false);
         $page = $this->page($html);
 
-        $this->assertSame('Results for Berlin', trim($page->querySelector('[data-slot="settings-intro"]')->textContent));
-        $this->assertSame(['Find a place', 'Places'], $this->sectionTitles($page));
+        $this->assertStringContainsString('No location set.', $page->querySelector('[data-slot="settings-intro"]')->textContent);
+        $this->assertSame(['Find a place'], $this->sectionTitles($page));
         $this->assertSearch($page, 'Berlin');
 
-        $records = $page->querySelectorAll('[data-slot="settings-section"][data-own-actions] [data-slot="record-list"] [data-part="record"]');
+        $results = $page->querySelector('[data-slot="settings-section"][data-windowsill-search] > [data-part="body"][data-windowsill-results]');
+        $this->assertNotNull($results, 'results sit in the section that searched, under the field');
+        $this->assertSame('2 places for “Berlin”', trim($results->querySelector('[role="status"]')->textContent));
+        $records = $results->querySelectorAll('[data-slot="record-list"] > [data-part="record"]');
         $this->assertCount(count($places), $records);
         foreach ($records as $i => $record) {
             $place = $places[$i];
             $this->assertStringContainsString($place['name'], trim($record->querySelector('[data-part="title"]')->textContent));
             $pick = $record->querySelector('[data-part="actions"] form');
             $this->assertPostForm($pick, 'save');
-            $this->assertNotNull($pick->querySelector('select[name="units"][aria-label="Units"]'));
+            $this->assertCount(0, $pick->querySelectorAll('select'));
             $this->assertSame('Use this place', trim($pick->querySelector('button[type="submit"]')->textContent));
             foreach ($place as $name => $value) {
                 $this->assertSame((string) $value, $pick->querySelector('input[type="hidden"][name="'.$name.'"]')->getAttribute('value'));
@@ -158,12 +172,17 @@ final class SettingsContractTest extends Base
 
     private function assertSearch(Element $page, string $query): void
     {
-        $section = $page->querySelector('[data-slot="settings-section"][data-own-actions]');
+        $section = $page->querySelector('[data-slot="settings-section"][data-own-actions][data-windowsill-search]');
+        $this->assertNotNull($section);
         $form = $section->querySelector('form');
         $this->assertNull($section->closest('form[data-settings-form]'));
         $this->assertPostForm($form, 'search');
-        $this->assertField($section, 'q', 'md', 'City or town, 2 to 100 characters.');
+        $this->assertField($section, 'q', 'md', 'Search by name, then pick from the places found.');
         $this->assertSame($query, $form->querySelector('input[name="q"]')->getAttribute('value') ?? '');
+        $row = $form->querySelector('[data-part="control"] > .windowsill-search-row');
+        $this->assertNotNull($row, 'the field and its button share one line');
+        $this->assertNotNull($row->querySelector('input[name="q"]'));
+        $this->assertSame('Search', trim($row->querySelector('button[type="submit"]')->textContent));
     }
 
     private function assertField(Element $section, string $name, string $width, string $description): void

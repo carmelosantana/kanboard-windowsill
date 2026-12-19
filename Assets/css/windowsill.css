@@ -404,6 +404,16 @@
     padding: 10px 14px;
 }
 
+@keyframes windowsill-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+.windowsill[data-windowsill-tabs] .windowsill-panel {
+    animation: windowsill-fade var(--motion-fast, 0.15s ease);
+}
+
 .windowsill-panel-title {
     margin: 0 0 8px;
     font-size: 0.95em;
@@ -422,10 +432,19 @@
     display: flex;
     gap: 6px;
     margin: 0;
-    padding: 0 0 6px;
+    /* The trailing space lets the last hour scroll clear of the fade. */
+    padding: 0 28px 6px 0;
     overflow-x: auto;
     list-style: none;
     scroll-snap-type: x proximity;
+    border-radius: var(--radius-md, 6px);
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+}
+
+.windowsill-hours:focus-visible {
+    outline: 2px solid var(--ring, #2472a4);
+    outline-offset: 2px;
 }
 
 .windowsill-hour {
@@ -544,6 +563,239 @@
     transition: color var(--motion-fast, 0.15s ease);
 }
 
+/* No location yet: one thing to do. */
+
+.windowsill-empty {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 22px 14px;
+    text-align: center;
+}
+
+.windowsill-empty-text {
+    margin: 0;
+    color: var(--muted-foreground, var(--color-light, #6b6b6b));
+}
+
+/* First load: the card's own shape, so the dashboard does not jump when the forecast arrives. */
+
+@keyframes windowsill-pulse {
+    50% {
+        opacity: 0.45;
+    }
+}
+
+.windowsill-skeleton {
+    display: grid;
+    gap: var(--windowsill-gap, 10px);
+    animation: windowsill-pulse 1.6s ease-in-out infinite;
+}
+
+.windowsill-skeleton-now,
+.windowsill-skeleton-gauge {
+    display: block;
+    border-radius: var(--radius-md, 6px);
+    background: var(--muted, color-mix(in srgb, currentColor 9%, transparent));
+}
+
+.windowsill-skeleton-now {
+    height: 120px;
+}
+
+.windowsill-skeleton-gauges {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--windowsill-gap, 10px);
+}
+
+.windowsill-skeleton-gauge {
+    height: 64px;
+}
+
+/* Stands in for the tabs and the hourly strip. */
+.windowsill-skeleton-panel {
+    height: 172px;
+    margin: 12px 14px 14px;
+    border-radius: var(--radius-md, 6px);
+    background: var(--muted, color-mix(in srgb, currentColor 9%, transparent));
+}
+
+/*
+ * Settings page. Harbor's settings kit lays the page out when it is there; these are Windowsill's own parts
+ * (the card art choice, the places a search found, busy buttons), on the same tokens with Kanboard fallbacks.
+ */
+
+.windowsill-art-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    gap: 12px;
+    width: 100%;
+    max-width: 620px;
+}
+
+/* The group's name is text, not a <label>; this gives it the size the kit gives the field labels beside it. */
+.windowsill-setting-label {
+    font-size: var(--control-font-size, inherit);
+}
+
+/* The field and its button on one line; the button drops below when the line is too short. */
+.windowsill-search-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    /* The whole control column, so the kit's field width (a share of this row) leaves room for the button. */
+    justify-self: stretch;
+    width: 100%;
+}
+
+.windowsill-search-row input {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+}
+
+.windowsill-search-row .btn {
+    flex: none;
+    margin: 0;
+}
+
+/* Places line up with the field above them: the kit's row inset when it is there, none on plain Kanboard. */
+.windowsill-settings .windowsill-results-list .windowsill-place {
+    padding-inline: var(--space-5, 0);
+}
+
+.windowsill-art-choices label.windowsill-art-choice {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "sample sample" "radio name";
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--border, var(--panel-border-color, #ddd));
+    border-radius: var(--radius-lg, 8px);
+    background: var(--card, var(--panel-background-color, #fff));
+    color: var(--card-foreground, var(--color-primary, #333));
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color var(--motion-fast, 0.15s ease), box-shadow var(--motion-fast, 0.15s ease);
+}
+
+.windowsill-art-choice:hover {
+    border-color: var(--ring, #2472a4);
+}
+
+.windowsill-art-choice:has(input:checked) {
+    border-color: var(--primary, #2472a4);
+    box-shadow: 0 0 0 1px var(--primary, #2472a4);
+}
+
+.windowsill-art-choice:has(input:focus-visible) {
+    outline: 2px solid var(--ring, #2472a4);
+    outline-offset: 2px;
+}
+
+.windowsill-art-choices .windowsill-art-choice input {
+    grid-area: radio;
+    margin: 0;
+}
+
+.windowsill-art-sample {
+    display: block;
+    grid-area: sample;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 12 / 5;
+    border-radius: var(--radius-md, 6px);
+    object-fit: cover;
+}
+
+.windowsill-art-sample-plain {
+    border: 1px dashed var(--border, var(--panel-border-color, #ddd));
+    background: var(--muted, color-mix(in srgb, currentColor 9%, transparent));
+}
+
+.windowsill-art-name {
+    grid-area: name;
+}
+
+.windowsill-results-status {
+    margin: 0;
+    color: var(--muted-foreground, var(--color-light, #6b6b6b));
+    font-size: 0.875em;
+}
+
+/* Focus moves here so the count is read out; it is not a control, so it shows no ring. */
+.windowsill-results-status:focus {
+    outline: none;
+}
+
+@keyframes windowsill-spin {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+.windowsill-settings [data-windowsill-busy-label][aria-busy="true"] {
+    cursor: progress;
+}
+
+.windowsill-settings [data-windowsill-busy-label][aria-busy="true"]::before {
+    content: "";
+    display: inline-block;
+    width: 0.85em;
+    height: 0.85em;
+    margin-right: 0.5em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    vertical-align: -0.1em;
+    animation: windowsill-spin 0.7s linear infinite;
+}
+
+.windowsill-settings [data-windowsill-search][aria-busy="true"] [data-windowsill-results] {
+    opacity: 0.5;
+}
+
+/*
+ * Plain Kanboard, no Harbor: enough to keep the page tidy. Every rule for a kit slot is wrapped in :where(), so
+ * it weighs nothing (the header rule weighs two elements, one more than core's own `header`) and the kit wins
+ * wherever it is loaded. Each property here is one the kit sets itself for the same element.
+ */
+
+:where(.windowsill-settings) section > header {
+    display: block;
+    margin: 0 0 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+:where(.windowsill-settings [data-slot="settings-section"]) {
+    margin: 0 0 22px;
+}
+
+:where(.windowsill-settings [data-slot="record-list"] > [data-part="record"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 8px 0;
+}
+
+:where(.windowsill-settings [data-slot="record-list"] > [data-part="record"] + [data-part="record"]) {
+    border-top: 1px solid var(--row-line, var(--border, #ddd));
+}
+
+:where(.windowsill-settings [data-slot="setting"] [data-part="error"]) {
+    margin: 0;
+    color: var(--destructive, #c2410c);
+    font-size: 0.8125rem;
+}
+
 @media (max-width: 480px) {
     .windowsill-hero {
         padding: 10px;
@@ -580,6 +832,22 @@
 
 @media (prefers-reduced-motion: reduce) {
     .windowsill a {
+        transition: none;
+    }
+
+    .windowsill[data-windowsill-tabs] .windowsill-panel {
+        animation: none;
+    }
+
+    .windowsill-skeleton {
+        animation: none;
+    }
+
+    .windowsill-settings [data-windowsill-busy-label][aria-busy="true"]::before {
+        animation: none;
+    }
+
+    .windowsill-art-choices label.windowsill-art-choice {
         transition: none;
     }
 

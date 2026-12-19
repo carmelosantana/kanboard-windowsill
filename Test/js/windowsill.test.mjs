@@ -377,3 +377,13 @@ test('a refreshed card gets its tabs bound', async () => {
 test('the script never writes style', () => {
   assert.doesNotMatch(src, /\.style\b|setAttribute\(\s*['"]style/);
 });
+
+test('a first load that fails stops saying the card is busy', async () => {
+  const widget = el({ attrs: { 'data-windowsill-state': 'pending', 'data-windowsill-refresh': '/?controller=WindowsillController&action=widget&plugin=Windowsill&csrf_token=t', 'aria-busy': 'true' } });
+  const doc = fakeDoc([widget]);
+
+  await load(doc).refreshAll(doc, recorder(() => Promise.reject(new TypeError('network down'))));
+
+  assert.equal(widget.getAttribute('aria-busy'), null);
+  assert.equal(widget.textContent, 'Weather is unavailable right now.');
+});
