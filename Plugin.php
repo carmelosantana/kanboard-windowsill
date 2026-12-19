@@ -2,6 +2,7 @@
 namespace Kanboard\Plugin\Windowsill;
 
 use Kanboard\Core\Plugin\Base;
+use Kanboard\Plugin\Windowsill\Helper\WindowsillHelper;
 use Kanboard\Plugin\Windowsill\Model\Budget;
 use Kanboard\Plugin\Windowsill\Model\ForecastCache;
 use Kanboard\Plugin\Windowsill\Model\HttpsFetcher;
@@ -36,6 +37,8 @@ class Plugin extends Base
         $this->container['windowsillBudget'] = function ($c) {
             return new Budget($c);
         };
+
+        $this->helper->register('windowsill', WindowsillHelper::class);
 
         foreach (['settings', 'search', 'save', 'units', 'remove', 'widget'] as $action) {
             $this->route->addRoute('windowsill/'.$action, 'WindowsillController', $action, 'Windowsill');
@@ -73,7 +76,7 @@ class Plugin extends Base
     }
 
     public function getPluginName(): string        { return 'Windowsill'; }
-    public function getPluginDescription(): string { return t('A per-user weather widget on the Kanboard dashboard: current conditions and a three-day forecast.'); }
+    public function getPluginDescription(): string { return t('A per-user weather widget on the Kanboard dashboard: current conditions, hourly and 7-day forecasts, air quality, an almanac of past years and weather art.'); }
     public function getPluginAuthor(): string      { return 'Carmelo Santana'; }
     public function getPluginVersion(): string     { return '0.3.1'; }
     public function getPluginHomepage(): string    { return 'https://github.com/carmelosantana/kanboard-windowsill'; }

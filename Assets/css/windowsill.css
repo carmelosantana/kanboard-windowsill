@@ -1,13 +1,24 @@
-/* Windowsill: dashboard weather card. Fits a 375px screen; days wrap instead of scrolling. */
+/*
+ * Windowsill: the dashboard weather card, on Harbor's tokens with Kanboard fallbacks.
+ * With art on, the hero is the day's scene with glass panels over it (Harbor's dark stage colours, so text stays
+ * light on any image); with art off it is a plain card. Fits a 375px screen.
+ */
 .windowsill {
+    --windowsill-gap: 10px;
+    --windowsill-ring: var(--primary, #2472a4);
+    --windowsill-track: color-mix(in srgb, currentColor 16%, transparent);
+    --windowsill-cool: var(--primary, #2472a4);
+    --windowsill-warm: var(--warning, #c98a12);
+    --windowsill-hot: var(--destructive, #c2410c);
     box-sizing: border-box;
     max-width: 100%;
     margin: 0 0 15px;
-    padding: 10px 12px;
+    overflow: hidden;
     border: 1px solid var(--border, var(--panel-border-color, #ddd));
-    border-radius: 4px;
+    border-radius: var(--radius-lg, 8px);
     background: var(--card, var(--panel-background-color, #fff));
     color: var(--card-foreground, var(--color-primary, #333));
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
 
@@ -17,79 +28,11 @@
     box-sizing: border-box;
 }
 
-.windowsill-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 4px 12px;
-    margin-bottom: 6px;
+.windowsill [hidden] {
+    display: none !important;
 }
 
-.windowsill-label {
-    font-weight: bold;
-}
-
-.windowsill-aged,
-.windowsill-feels,
-.windowsill-wind,
-.windowsill-status,
-.windowsill-footer {
-    color: var(--muted-foreground, var(--color-light, #777));
-    font-size: 0.9em;
-}
-
-.windowsill-now {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 12px;
-}
-
-.windowsill-now .windowsill-glyph {
-    font-size: 1.8em;
-    line-height: 1;
-}
-
-.windowsill-temp {
-    font-size: 1.6em;
-    font-weight: bold;
-}
-
-.windowsill-days {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 10px 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.windowsill-day {
-    display: flex;
-    flex: 1 1 90px;
-    flex-direction: column;
-    position: relative;
-    align-items: center;
-    gap: 2px;
-    min-width: 0;
-    padding: 6px 4px;
-    border: 1px solid var(--row-line, var(--color-lighter, #eee));
-    border-radius: 4px;
-    text-align: center;
-}
-
-.windowsill-day-name {
-    font-weight: bold;
-}
-
-.windowsill-day .windowsill-glyph {
-    font-size: 1.4em;
-    line-height: 1.2;
-}
-
-/* The day's condition is for screen readers; sighted users read the glyph. */
-.windowsill-day-condition {
+.windowsill-sr {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -98,17 +41,485 @@
     white-space: nowrap;
 }
 
-.windowsill-pop {
-    color: var(--primary, var(--link-color-primary, #36c));
-    font-size: 0.9em;
-}
-
 .windowsill-message {
     margin: 0;
+    padding: 12px 14px;
 }
 
-.windowsill-status {
-    margin: 6px 0 0;
+.windowsill-icon {
+    display: block;
+    width: 36px;
+    height: 36px;
+    flex: none;
+}
+
+.windowsill-icon-now {
+    width: 72px;
+    height: 72px;
+}
+
+.windowsill-icon-sm {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    vertical-align: -4px;
+}
+
+/* Hero: place, now, gauges. */
+
+.windowsill-hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: var(--windowsill-gap, 10px);
+    padding: 14px;
+}
+
+.windowsill-hero-art {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.windowsill-has-art {
+    min-height: 280px;
+    color: var(--stage-dark-foreground, #f6f2ec);
+    text-shadow: 0 1px 2px color-mix(in srgb, var(--stage-dark-background, #08111b) 55%, transparent);
+    --windowsill-track: color-mix(in srgb, var(--stage-dark-foreground, #f6f2ec) 24%, transparent);
+    --windowsill-ring: var(--stage-dark-foreground, #f6f2ec);
+}
+
+/* A soft scrim keeps the place name and the lower panels readable on bright skies. */
+.windowsill-has-art::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--stage-dark-background, #08111b) 40%, transparent),
+        color-mix(in srgb, var(--stage-dark-background, #08111b) 8%, transparent) 38%,
+        color-mix(in srgb, var(--stage-dark-background, #08111b) 50%, transparent)
+    );
+}
+
+.windowsill-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+}
+
+.windowsill-label {
+    font-size: 1.05em;
+    font-weight: 600;
+}
+
+.windowsill-aged,
+.windowsill-feels,
+.windowsill-gauge-label,
+.windowsill-footer,
+.windowsill-year,
+.windowsill-almanac-note {
+    color: var(--muted-foreground, var(--color-light, #6b6b6b));
+    font-size: 0.875em;
+}
+
+.windowsill-has-art :is(.windowsill-aged, .windowsill-feels, .windowsill-gauge-label) {
+    color: color-mix(in srgb, var(--stage-dark-foreground, #f6f2ec) 82%, transparent);
+}
+
+/* Glass: plain tinted panels without art, frosted ones over it. */
+.windowsill-glass {
+    border: 1px solid var(--border, var(--panel-border-color, #ddd));
+    border-radius: var(--radius-md, 6px);
+    background: var(--muted, var(--color-lighter, #f4f4f4));
+}
+
+.windowsill-has-art .windowsill-glass {
+    border-color: color-mix(in srgb, var(--stage-dark-foreground, #f6f2ec) 22%, transparent);
+    background: color-mix(in srgb, var(--stage-dark-card, #0f1c29) 62%, transparent);
+    box-shadow: var(--shadow-md, 0 4px 14px #0003);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .windowsill-has-art .windowsill-glass {
+        background: color-mix(in srgb, var(--stage-dark-card, #0f1c29) 34%, transparent);
+        -webkit-backdrop-filter: blur(14px) saturate(1.4);
+        backdrop-filter: blur(14px) saturate(1.4);
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .windowsill-has-art .windowsill-glass {
+        background: var(--stage-dark-card, #0f1c29);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+.windowsill-now {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    gap: 4px 14px;
+    padding: 10px 14px;
+}
+
+.windowsill-temp {
+    font-size: 2.6em;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.windowsill-now-text {
+    display: grid;
+    gap: 2px;
+}
+
+.windowsill-condition {
+    font-weight: 600;
+}
+
+.windowsill-today {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 10px;
+}
+
+.windowsill-low,
+.windowsill-high {
+    min-width: 2.4em;
+}
+
+.windowsill-low {
+    text-align: right;
+    opacity: 0.8;
+}
+
+.windowsill-range-bar {
+    position: relative;
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--windowsill-track, transparent);
+}
+
+.windowsill-today .windowsill-range-bar {
+    background: linear-gradient(90deg, var(--windowsill-cool, currentColor), var(--windowsill-warm, currentColor), var(--windowsill-hot, currentColor));
+}
+
+.windowsill-range-marker {
+    position: absolute;
+    top: 50%;
+    left: var(--pct, 0%);
+    width: 14px;
+    height: 14px;
+    border: 3px solid var(--card, var(--panel-background-color, #fff));
+    border-radius: 50%;
+    background: var(--card-foreground, var(--color-primary, #333));
+    transform: translate(-50%, -50%);
+}
+
+.windowsill-has-art .windowsill-range-marker {
+    border-color: var(--stage-dark-card, #0f1c29);
+    background: var(--stage-dark-foreground, #f6f2ec);
+}
+
+.windowsill-range-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--from, 0%);
+    right: calc(100% - var(--to, 100%));
+    min-width: 6px;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--windowsill-cool, currentColor), var(--windowsill-warm, currentColor));
+}
+
+/* Gauges: rings, wind and the daylight bar. */
+
+.windowsill-gauges {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--windowsill-gap, 10px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.windowsill-gauge {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "ring value" "ring label";
+    align-items: center;
+    gap: 0 10px;
+    min-width: 0;
+    padding: 8px 10px;
+}
+
+.windowsill-gauge-wide {
+    grid-template-columns: 1fr;
+    grid-template-areas: "value" "label";
+}
+
+.windowsill-gauge-value {
+    grid-area: value;
+    font-size: 1.15em;
+    font-weight: 700;
+}
+
+.windowsill-gauge-label {
+    grid-area: label;
+}
+
+.windowsill-ring {
+    position: relative;
+    display: grid;
+    grid-area: ring;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+}
+
+.windowsill-ring::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(var(--windowsill-ring, currentColor) var(--pct, 0%), var(--windowsill-track, transparent) 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), black calc(100% - 4px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 5px), black calc(100% - 4px));
+}
+
+.windowsill-ring-plain::before {
+    background: var(--windowsill-track, transparent);
+}
+
+.windowsill-ring .windowsill-icon {
+    width: 28px;
+    height: 28px;
+}
+
+[data-windowsill-gauge="humidity"] {
+    --windowsill-ring: var(--primary, #2472a4);
+}
+
+[data-windowsill-gauge="uv"] {
+    --windowsill-ring: var(--warning, #c98a12);
+}
+
+[data-windowsill-level="1"] {
+    --windowsill-ring: var(--success, #287a43);
+}
+
+[data-windowsill-level="2"] {
+    --windowsill-ring: var(--warning, #c98a12);
+}
+
+[data-windowsill-level="3"],
+[data-windowsill-level="4"] {
+    --windowsill-ring: var(--destructive, #c2410c);
+}
+
+[data-windowsill-level="5"],
+[data-windowsill-level="6"] {
+    --windowsill-ring: color-mix(in srgb, var(--destructive, #c2410c) 60%, var(--card-foreground, #333));
+}
+
+.windowsill-daylight {
+    display: grid;
+    grid-area: value;
+    gap: 4px;
+}
+
+.windowsill .windowsill-daylight-track {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--windowsill-track, transparent);
+}
+
+.windowsill .windowsill-daylight-track > span {
+    display: block;
+    width: var(--pct, 0%);
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--windowsill-warm, currentColor), var(--windowsill-hot, currentColor));
+}
+
+.windowsill .windowsill-daylight-labels {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: inherit;
+    font-size: 0.875em;
+}
+
+/* Tabs and panels: all panels show until the script turns the tabs on. */
+
+.windowsill-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 8px 14px 0;
+    border-bottom: 1px solid var(--row-line, var(--color-lighter, #eee));
+}
+
+.windowsill-tabs button {
+    margin: 0 0 -1px;
+    padding: 6px 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--muted-foreground, var(--color-light, #6b6b6b));
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.windowsill-tabs button[aria-selected="true"] {
+    border-bottom-color: var(--primary, #2472a4);
+    color: var(--card-foreground, var(--color-primary, #333));
+}
+
+.windowsill-tabs button:focus-visible {
+    outline: 2px solid var(--ring, #2472a4);
+    outline-offset: 2px;
+}
+
+.windowsill-panel {
+    padding: 10px 14px;
+}
+
+.windowsill-panel-title {
+    margin: 0 0 8px;
+    font-size: 0.95em;
+}
+
+.windowsill[data-windowsill-tabs] .windowsill-panel-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.windowsill-hours {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0 0 6px;
+    overflow-x: auto;
+    list-style: none;
+    scroll-snap-type: x proximity;
+}
+
+.windowsill-hour {
+    display: grid;
+    flex: 0 0 64px;
+    justify-items: center;
+    gap: 2px;
+    padding: 8px 4px;
+    border-radius: var(--radius-md, 6px);
+    background: var(--muted, var(--color-lighter, #f4f4f4));
+    scroll-snap-align: start;
+}
+
+.windowsill-hour-time {
+    color: var(--muted-foreground, var(--color-light, #6b6b6b));
+    font-size: 0.8em;
+    white-space: nowrap;
+}
+
+.windowsill-hour-temp {
+    font-weight: 700;
+}
+
+.windowsill-pop {
+    min-height: 1.2em;
+    color: var(--primary, var(--link-color-primary, #2472a4));
+    font-size: 0.8em;
+}
+
+.windowsill-days {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.windowsill-day {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 3.4em 36px 2.8em 2.6em 1fr 2.6em;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+    padding: 4px 10px;
+    border-radius: var(--radius-md, 6px);
+}
+
+.windowsill-day:nth-child(odd) {
+    background: var(--muted, var(--color-lighter, #f4f4f4));
+}
+
+.windowsill-day-art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.28;
+    -webkit-mask-image: linear-gradient(90deg, black, transparent 55%);
+    mask-image: linear-gradient(90deg, black, transparent 55%);
+}
+
+.windowsill-day-name {
+    font-weight: 600;
+}
+
+.windowsill-day .windowsill-pop {
+    min-height: 0;
+    text-align: right;
+}
+
+.windowsill-almanac {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.windowsill-almanac :is(th, td) {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--row-line, var(--color-lighter, #eee));
+    text-align: right;
+}
+
+.windowsill-almanac :is(th[scope="row"], thead th:first-child) {
+    text-align: left;
+}
+
+.windowsill-almanac thead th {
+    color: var(--muted-foreground, var(--color-light, #6b6b6b));
+    font-size: 0.8em;
+    font-weight: 600;
+}
+
+.windowsill-almanac-today {
+    font-weight: 700;
+}
+
+.windowsill .windowsill-almanac-note {
+    text-align: left;
+    font-style: italic;
 }
 
 .windowsill-footer {
@@ -116,15 +527,53 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 4px 12px;
-    margin-top: 8px;
+    padding: 8px 14px 12px;
 }
 
 .windowsill a {
-    transition: color 0.15s ease;
+    transition: color var(--motion-fast, 0.15s ease);
+}
+
+@media (max-width: 480px) {
+    .windowsill-hero {
+        padding: 10px;
+    }
+
+    .windowsill-temp {
+        font-size: 2.2em;
+    }
+
+    .windowsill-icon-now {
+        width: 56px;
+        height: 56px;
+    }
+
+    .windowsill-gauges {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .windowsill-gauge-wide {
+        grid-column: 1 / -1;
+    }
+
+    .windowsill-day {
+        grid-template-columns: 3em 30px 2.4em 2.2em 1fr 2.2em;
+        gap: 6px;
+        padding: 4px 6px;
+    }
+
+    .windowsill-day .windowsill-icon {
+        width: 30px;
+        height: 30px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .windowsill a {
         transition: none;
+    }
+
+    .windowsill-hours {
+        scroll-behavior: auto;
     }
 }

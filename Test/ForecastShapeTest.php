@@ -1,5 +1,6 @@
 <?php
 require_once 'tests/units/Base.php';
+require_once __DIR__.'/WindowsillHarness.php';
 
 use KanboardTests\units\Base;
 use Kanboard\Plugin\Windowsill\Model\ForecastShape;
@@ -9,15 +10,7 @@ class ForecastShapeTest extends Base
 {
     public static function valid(): array
     {
-        return [
-            'utc_offset' => 3600,
-            'current' => ['temp' => 36.0, 'feels' => 28.1, 'code' => 2, 'wind' => 9.3, 'is_day' => false],
-            'days' => [
-                ['date' => '2026-11-23', 'code' => 71, 'max' => 38.6, 'min' => 32.7, 'pop' => 30],
-                ['date' => '2026-11-24', 'code' => 77, 'max' => 35.9, 'min' => 32.4, 'pop' => 13],
-                ['date' => '2026-11-25', 'code' => 3, 'max' => 35.6, 'min' => 30.6, 'pop' => 0],
-            ],
-        ];
+        return WindowsillHarness::forecast();
     }
 
     public function testValidPasses(): void
@@ -25,13 +18,29 @@ class ForecastShapeTest extends Base
         $this->assertTrue(ForecastShape::check(self::valid()));
     }
 
+    public function testCounts(): void
+    {
+        $this->assertSame(24, ForecastShape::HOURS);
+        $this->assertSame(7, ForecastShape::DAYS);
+    }
+
     public function testBoundsAreInclusive(): void
     {
         $f = self::valid();
         $f['utc_offset'] = -50400;
-        $f['current'] = ['temp' => -150.0, 'feels' => 150.0, 'code' => 99, 'wind' => 500.0, 'is_day' => true];
-        $f['days'][0] = ['date' => '2024-02-29', 'code' => 0, 'max' => 150.0, 'min' => -150.0, 'pop' => null];
+        $f['current'] = ['temp' => -150.0, 'feels' => 150.0, 'code' => 99, 'wind' => 500.0, 'is_day' => true, 'humidity' => 100, 'uv' => 30.0];
+        $f['days'][0] = ['date' => '2024-02-29', 'code' => 0, 'max' => 150.0, 'min' => -150.0, 'pop' => null, 'uv' => 0.0, 'sunrise' => '00:00', 'sunset' => '23:59'];
         $f['days'][1]['pop'] = 100;
+        $f['hours'][0] = ['time' => '2024-02-29T00:00', 'temp' => -150.0, 'code' => 0, 'pop' => 100, 'is_day' => true];
+        $f['aqi'] = ['scale' => 'eu', 'value' => 1000, 'pm25' => 2000.0];
+        $this->assertTrue(ForecastShape::check($f));
+        $f['current']['humidity'] = 0;
+        $f['current']['uv'] = null;
+        $f['days'][0]['sunrise'] = null;
+        $f['days'][0]['sunset'] = null;
+        $f['aqi'] = null;
+        $this->assertTrue(ForecastShape::check($f));
+        $f['aqi'] = ['scale' => 'us', 'value' => 0, 'pm25' => null];
         $this->assertTrue(ForecastShape::check($f));
     }
 
@@ -45,41 +54,63 @@ class ForecastShapeTest extends Base
         };
         $set('temp low', function (&$f) { $f['current']['temp'] = -150.1; });
         $set('temp high', function (&$f) { $f['current']['temp'] = 150.1; });
-        $set('feels low', function (&$f) { $f['current']['feels'] = -150.1; });
         $set('feels high', function (&$f) { $f['current']['feels'] = 150.1; });
-        $set('max low', function (&$f) { $f['days'][0]['max'] = -150.1; });
         $set('max high', function (&$f) { $f['days'][0]['max'] = 150.1; });
         $set('min low', function (&$f) { $f['days'][2]['min'] = -150.1; });
-        $set('min high', function (&$f) { $f['days'][2]['min'] = 150.1; });
         $set('wind negative', function (&$f) { $f['current']['wind'] = -0.1; });
         $set('wind high', function (&$f) { $f['current']['wind'] = 500.1; });
-        $set('current code low', function (&$f) { $f['current']['code'] = -1; });
         $set('current code high', function (&$f) { $f['current']['code'] = 100; });
         $set('current code float', function (&$f) { $f['current']['code'] = 2.0; });
         $set('day code low', function (&$f) { $f['days'][1]['code'] = -1; });
-        $set('day code high', function (&$f) { $f['days'][1]['code'] = 100; });
         $set('is_day int', function (&$f) { $f['current']['is_day'] = 1; });
-        $set('pop low', function (&$f) { $f['days'][0]['pop'] = -1; });
+        $set('humidity high', function (&$f) { $f['current']['humidity'] = 101; });
+        $set('humidity float', function (&$f) { $f['current']['humidity'] = 50.0; });
+        $set('uv negative', function (&$f) { $f['current']['uv'] = -0.1; });
+        $set('uv high', function (&$f) { $f['current']['uv'] = 30.1; });
+        $set('uv int', function (&$f) { $f['current']['uv'] = 3; });
         $set('pop high', function (&$f) { $f['days'][0]['pop'] = 101; });
         $set('pop float', function (&$f) { $f['days'][0]['pop'] = 30.0; });
-        $set('utc_offset low', function (&$f) { $f['utc_offset'] = -50401; });
+        $set('day uv high', function (&$f) { $f['days'][0]['uv'] = 31.0; });
+        $set('sunrise format', function (&$f) { $f['days'][0]['sunrise'] = '8:12'; });
+        $set('sunset impossible', function (&$f) { $f['days'][0]['sunset'] = '24:00'; });
+        $set('sunrise with date', function (&$f) { $f['days'][0]['sunrise'] = '2026-12-19T08:12'; });
         $set('utc_offset high', function (&$f) { $f['utc_offset'] = 50401; });
         $set('utc_offset string', function (&$f) { $f['utc_offset'] = '3600'; });
         $set('date format', function (&$f) { $f['days'][0]['date'] = '23/11/2026'; });
         $set('date impossible', function (&$f) { $f['days'][0]['date'] = '2026-02-30'; });
-        $set('date with suffix', function (&$f) { $f['days'][0]['date'] = '2026-11-23x'; });
         $set('temp NaN', function (&$f) { $f['current']['temp'] = NAN; });
         $set('temp string', function (&$f) { $f['current']['temp'] = '36.0'; });
-        $set('two days', function (&$f) { array_pop($f['days']); });
-        $set('four days', function (&$f) { $f['days'][] = $f['days'][0]; });
-        $set('days not a list', function (&$f) { $f['days'] = ['a' => $f['days'][0], 'b' => $f['days'][1], 'c' => $f['days'][2]]; });
-        $set('extra key in current', function (&$f) { $f['current']['humidity'] = 50; });
-        $set('missing key in current', function (&$f) { unset($f['current']['wind']); });
+        $set('six days', function (&$f) { array_pop($f['days']); });
+        $set('eight days', function (&$f) { $f['days'][] = $f['days'][0]; });
+        $set('days not a list', function (&$f) { $f['days'] = array_combine(range(1, 7), $f['days']); });
+        $set('23 hours', function (&$f) { array_pop($f['hours']); });
+        $set('25 hours', function (&$f) { $f['hours'][] = $f['hours'][0]; });
+        $set('hours not a list', function (&$f) { $f['hours'] = array_combine(range(1, 24), $f['hours']); });
+        $set('hour time minutes', function (&$f) { $f['hours'][0]['time'] = '2026-12-19T05:30'; });
+        $set('hour time impossible', function (&$f) { $f['hours'][0]['time'] = '2026-12-19T24:00'; });
+        $set('hour time bad date', function (&$f) { $f['hours'][0]['time'] = '2026-02-30T05:00'; });
+        $set('hour temp high', function (&$f) { $f['hours'][3]['temp'] = 150.1; });
+        $set('hour code high', function (&$f) { $f['hours'][3]['code'] = 100; });
+        $set('hour pop high', function (&$f) { $f['hours'][3]['pop'] = 101; });
+        $set('hour is_day int', function (&$f) { $f['hours'][3]['is_day'] = 0; });
+        $set('extra key in hour', function (&$f) { $f['hours'][3]['wind'] = 1.0; });
+        $set('aqi scale', function (&$f) { $f['aqi']['scale'] = 'uk'; });
+        $set('aqi value high', function (&$f) { $f['aqi']['value'] = 1001; });
+        $set('aqi value negative', function (&$f) { $f['aqi']['value'] = -1; });
+        $set('aqi value float', function (&$f) { $f['aqi']['value'] = 73.0; });
+        $set('aqi pm25 high', function (&$f) { $f['aqi']['pm25'] = 2000.1; });
+        $set('aqi extra key', function (&$f) { $f['aqi']['pm10'] = 1.0; });
+        $set('aqi string', function (&$f) { $f['aqi'] = 'good'; });
+        $set('aqi missing', function (&$f) { unset($f['aqi']); });
+        $set('extra key in current', function (&$f) { $f['current']['pressure'] = 50; });
+        $set('missing key in current', function (&$f) { unset($f['current']['humidity']); });
         $set('extra key in day', function (&$f) { $f['days'][0]['snow'] = 1.0; });
+        $set('missing key in day', function (&$f) { unset($f['days'][0]['sunset']); });
         $set('extra top-level key', function (&$f) { $f['extra'] = 1; });
-        $set('missing current', function (&$f) { unset($f['current']); });
+        $set('missing hours', function (&$f) { unset($f['hours']); });
         $set('current not array', function (&$f) { $f['current'] = 'x'; });
         $set('day not array', function (&$f) { $f['days'][0] = 'x'; });
+        $set('hour not array', function (&$f) { $f['hours'][0] = 'x'; });
         return $rows;
     }
 

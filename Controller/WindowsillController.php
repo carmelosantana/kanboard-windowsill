@@ -4,11 +4,12 @@ namespace Kanboard\Plugin\Windowsill\Controller;
 
 use Kanboard\Controller\BaseController;
 use Kanboard\Plugin\Windowsill\Model\Budget;
+use Kanboard\Plugin\Windowsill\Model\LocationStore;
 use Kanboard\Plugin\Windowsill\Model\OpenMeteoClient;
 use Kanboard\Plugin\Windowsill\Model\ProviderException;
 
 /**
- * Weather settings: pick a place (searched server-side), choose units, remove it.
+ * Weather settings: pick a place (searched server-side), choose units and card art, remove it.
  * Every action acts on the logged-in user; none accepts a user_id.
  */
 class WindowsillController extends BaseController
@@ -17,6 +18,12 @@ class WindowsillController extends BaseController
     {
         $this->renderSettings('Windowsill:settings/show', [
             'location' => $this->windowsillLocation->get($this->userSession->getId()),
+            'art' => $this->windowsillLocation->art($this->userSession->getId()),
+            'art_options' => [
+                'realistic' => t('Realistic'),
+                'toon' => t('Toon'),
+                'none' => t('None'),
+            ],
         ]);
     }
 
@@ -84,15 +91,28 @@ class WindowsillController extends BaseController
         $this->redirectToSettings();
     }
 
+    /**
+     * The settings form: units, and the card art when posted. Both are checked before either is saved.
+     */
     public function units(): void
     {
         $this->checkCSRFForm();
         $values = $this->request->getValues();
         $units = $values['units'] ?? null;
+        $art = $values['art'] ?? null;
         $userId = $this->userSession->getId();
+
+        if (array_key_exists('art', $values) && !in_array($art, LocationStore::ARTS, true)) {
+            $this->flash->failure(t('That card art is not valid.'));
+            $this->redirectToSettings();
+            return;
+        }
 
         try {
             $this->windowsillLocation->setUnits($userId, is_string($units) ? $units : '');
+            if ($art !== null) {
+                $this->windowsillLocation->setArt($userId, $art);
+            }
         } catch (\InvalidArgumentException $e) {
             $this->flash->failure($this->windowsillLocation->get($userId) === null
                 ? t('Choose a location first.')

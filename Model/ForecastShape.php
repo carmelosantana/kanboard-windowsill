@@ -3,15 +3,17 @@
 namespace Kanboard\Plugin\Windowsill\Model;
 
 /**
- * The one validator for a normalised Forecast: used after provider parsing and after cache decoding.
+ * The one validator for a normalised Forecast (v2): used after provider parsing and after cache decoding.
+ * Shape: see the spec's Data section (docs/specs/2026-12-18-windowsill-forecast-design.md in the suite repo).
  */
 class ForecastShape
 {
-    const DAYS = 3;
+    const DAYS = 7;
+    const HOURS = 24;
 
     public static function check(array $f): bool
     {
-        if (!self::hasExactKeys($f, ['utc_offset', 'current', 'days'])) {
+        if (!self::hasExactKeys($f, ['utc_offset', 'current', 'hours', 'days', 'aqi'])) {
             return false;
         }
         if (!self::intIn($f['utc_offset'], -50400, 50400)) {
@@ -19,12 +21,25 @@ class ForecastShape
         }
 
         $c = $f['current'];
-        if (!is_array($c) || !self::hasExactKeys($c, ['temp', 'feels', 'code', 'wind', 'is_day'])) {
+        if (!is_array($c) || !self::hasExactKeys($c, ['temp', 'feels', 'code', 'wind', 'is_day', 'humidity', 'uv'])) {
             return false;
         }
         if (!self::temp($c['temp']) || !self::temp($c['feels']) || !self::code($c['code'])
-            || !self::floatIn($c['wind'], 0, 500) || !is_bool($c['is_day'])) {
+            || !self::floatIn($c['wind'], 0, 500) || !is_bool($c['is_day'])
+            || !($c['humidity'] === null || self::intIn($c['humidity'], 0, 100)) || !self::uv($c['uv'])) {
             return false;
+        }
+
+        $hours = $f['hours'];
+        if (!is_array($hours) || !array_is_list($hours) || count($hours) !== self::HOURS) {
+            return false;
+        }
+        foreach ($hours as $h) {
+            if (!is_array($h) || !self::hasExactKeys($h, ['time', 'temp', 'code', 'pop', 'is_day'])
+                || !self::hour($h['time']) || !self::temp($h['temp']) || !self::code($h['code'])
+                || !self::pop($h['pop']) || !is_bool($h['is_day'])) {
+                return false;
+            }
         }
 
         $days = $f['days'];
@@ -32,16 +47,26 @@ class ForecastShape
             return false;
         }
         foreach ($days as $d) {
-            if (!is_array($d) || !self::hasExactKeys($d, ['date', 'code', 'max', 'min', 'pop'])) {
+            if (!is_array($d) || !self::hasExactKeys($d, ['date', 'code', 'max', 'min', 'pop', 'uv', 'sunrise', 'sunset'])) {
                 return false;
             }
             if (!self::date($d['date']) || !self::code($d['code']) || !self::temp($d['max']) || !self::temp($d['min'])
-                || !($d['pop'] === null || self::intIn($d['pop'], 0, 100))) {
+                || !self::pop($d['pop']) || !self::uv($d['uv'])
+                || !($d['sunrise'] === null || self::clock($d['sunrise']))
+                || !($d['sunset'] === null || self::clock($d['sunset']))) {
                 return false;
             }
         }
 
-        return true;
+        return $f['aqi'] === null || self::aqi($f['aqi']);
+    }
+
+    private static function aqi(mixed $a): bool
+    {
+        return is_array($a) && self::hasExactKeys($a, ['scale', 'value', 'pm25'])
+            && in_array($a['scale'], ['us', 'eu'], true)
+            && self::intIn($a['value'], 0, 1000)
+            && ($a['pm25'] === null || self::floatIn($a['pm25'], 0, 2000));
     }
 
     private static function hasExactKeys(array $a, array $keys): bool
@@ -52,17 +77,17 @@ class ForecastShape
         return $actual === $keys;
     }
 
-    private static function intIn(mixed $v, int $min, int $max): bool
+    public static function intIn(mixed $v, int $min, int $max): bool
     {
         return is_int($v) && $v >= $min && $v <= $max;
     }
 
-    private static function floatIn(mixed $v, float $min, float $max): bool
+    public static function floatIn(mixed $v, float $min, float $max): bool
     {
         return is_float($v) && is_finite($v) && $v >= $min && $v <= $max;
     }
 
-    private static function temp(mixed $v): bool
+    public static function temp(mixed $v): bool
     {
         return self::floatIn($v, -150, 150);
     }
@@ -72,11 +97,33 @@ class ForecastShape
         return self::intIn($v, 0, 99);
     }
 
-    private static function date(mixed $v): bool
+    private static function pop(mixed $v): bool
+    {
+        return $v === null || self::intIn($v, 0, 100);
+    }
+
+    private static function uv(mixed $v): bool
+    {
+        return $v === null || self::floatIn($v, 0, 30);
+    }
+
+    public static function date(mixed $v): bool
     {
         if (!is_string($v) || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $v, $m) !== 1) {
             return false;
         }
         return checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+    }
+
+    /** `HH:MM`, 00:00–23:59. */
+    public static function clock(mixed $v): bool
+    {
+        return is_string($v) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $v) === 1;
+    }
+
+    /** A local hour `YYYY-MM-DDTHH:00`. */
+    private static function hour(mixed $v): bool
+    {
+        return is_string($v) && preg_match('/^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):00$/D', $v, $m) === 1 && self::date($m[1]);
     }
 }

@@ -1,5 +1,6 @@
 <?php
 require_once 'tests/units/Base.php';
+require_once __DIR__.'/WindowsillHarness.php';
 
 use KanboardTests\units\Base;
 use Kanboard\Plugin\Windowsill\Model\LocationStore;
@@ -11,6 +12,7 @@ class LocationStoreTest extends Base
     protected function setUp(): void
     {
         parent::setUp();
+        WindowsillHarness::loadSchema($this->container);
         (new Plugin($this->container))->initialize();
     }
 
@@ -160,17 +162,69 @@ class LocationStoreTest extends Base
         $id = $this->user('alice');
         $this->store()->save($id, self::springfield());
         $this->container['userMetadataModel']->save($id, ['windowsill_cache' => 'x', 'windowsill_failed_at' => '123']);
+        $this->store()->setArt($id, 'toon');
+        $key = \Kanboard\Plugin\Windowsill\Model\ForecastCache::keyFor($this->store()->get($id));
+        $this->assertTrue($this->container['windowsillCache']->write($id, WindowsillHarness::forecast(), 100, $key));
+        $this->assertTrue($this->container['windowsillCache']->writeAlmanac($id, WindowsillHarness::almanac(), 100, $key));
         $this->store()->clear($id);
         $this->assertSame([], $this->windowsillKeys($id));
         $this->assertNull($this->store()->get($id));
+        $this->assertNull($this->container['windowsillCache']->read($id));
+        $this->assertNull($this->container['windowsillCache']->readAlmanac($id));
+        $this->assertSame('realistic', $this->store()->art($id));
     }
 
-    public function testKeysConstantListsAllSix(): void
+    public function testKeysConstantListsAllSeven(): void
     {
         $this->assertSame(
-            ['windowsill_lat', 'windowsill_lon', 'windowsill_label', 'windowsill_units', 'windowsill_cache', 'windowsill_failed_at'],
+            ['windowsill_lat', 'windowsill_lon', 'windowsill_label', 'windowsill_units', 'windowsill_art', 'windowsill_cache', 'windowsill_failed_at'],
             LocationStore::KEYS
         );
+    }
+
+    public function testArtDefaultsToRealisticAndSavesEachStyle(): void
+    {
+        $id = $this->user('alice');
+        $this->assertSame(['realistic', 'toon', 'none'], LocationStore::ARTS);
+        $this->assertSame('realistic', $this->store()->art($id));
+        foreach (LocationStore::ARTS as $art) {
+            $this->store()->setArt($id, $art);
+            $this->assertSame($art, $this->store()->art($id));
+        }
+        $this->assertSame('realistic', $this->store()->art($this->user('bob')), 'per user');
+    }
+
+    public static function badArt(): array
+    {
+        return [[''], ['Toon'], ['photo'], ['../x'], ["toon\n"]];
+    }
+
+    /** @dataProvider badArt */
+    #[DataProvider('badArt')]
+    public function testArtRejectsAnythingElse(string $art): void
+    {
+        $id = $this->user('alice');
+        $this->store()->setArt($id, 'toon');
+        try {
+            $this->store()->setArt($id, $art);
+            $this->fail('accepted '.$art);
+        } catch (\InvalidArgumentException) {
+        }
+        $this->assertSame('toon', $this->store()->art($id));
+    }
+
+    public function testCorruptStoredArtReadsAsRealistic(): void
+    {
+        $id = $this->user('alice');
+        $this->container['userMetadataModel']->save($id, ['windowsill_art' => '../../etc/passwd']);
+        $this->assertSame('realistic', $this->store()->art($id));
+    }
+
+    public function testSetArtThrowsWhenMetadataIsNotStored(): void
+    {
+        $this->container['userMetadataModel'] = $this->createConfiguredMock(\Kanboard\Model\UserMetadataModel::class, ['save' => false]);
+        $this->expectException(\RuntimeException::class);
+        $this->store()->setArt(1, 'toon');
     }
 
     public function testGetIgnoresPartialRows(): void

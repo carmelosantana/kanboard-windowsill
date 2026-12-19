@@ -27,6 +27,19 @@
                     </div>
                 </div>
             </section>
+            <section data-slot="settings-section">
+                <header><h3><?= t('Card') ?></h3></header>
+                <div data-part="body">
+                    <div data-slot="setting" data-width="sm">
+                        <?= $this->form->label(t('Card art'), 'art') ?>
+                        <p class="form-help" data-part="desc" id="windowsill-art-desc"><?= t('The pictures behind the dashboard card. None shows a plain card.') ?></p>
+                        <div data-part="control">
+                            <?= $this->form->select('art', $art_options, ['art' => $art], [], ['aria-describedby="windowsill-art-desc"']) ?>
+                            <p data-part="error" id="windowsill-art-error" hidden></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
             <div class="form-actions" data-slot="save-bar">
                 <span data-part="state" role="status"><?= t('All changes saved') ?></span>
                 <button type="reset" class="btn" data-action="discard"><?= t('Discard') ?></button>

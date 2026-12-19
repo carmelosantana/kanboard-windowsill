@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0 — unreleased
+
+- The dashboard card is rebuilt on Harbor 2.8 tokens and progress slots, with Kanboard colour fallbacks:
+  a header with today's weather art, frosted-glass panels over the art, and solid panels when blur or
+  transparency is unavailable or reduced.
+- Rings for humidity, UV index and air quality; bars for wind, daylight and today's low–high range.
+- Hourly forecast for the next 24 hours and a 7-day forecast with range bars on one shared scale.
+- Air quality from Open-Meteo (CAMS): US AQI with US units, European AQI with metric.
+- Almanac: today against the same date 1, 10, 50 and 100 years ago, from ERA5 records back to 1940.
+- Card art in two styles, Realistic and Toon, for 29 kinds of weather by day and night, or None; chosen
+  per user under Profile → Weather → Card art. New SVG weather icons.
+- Hourly, 7 days and Almanac are keyboard-accessible tabs that remember the last one picked.
+- The forecast and almanac are cached in a new `windowsill_cache` table (deleted with the user) instead of
+  user metadata; the old metadata cache row is removed.
+- New JSON-RPC method `getMyWeather` and `mcp-tools.json` for agents: read-only, cache-only, no coordinates.
+- The fetcher also allows `air-quality-api.open-meteo.com` and `archive-api.open-meteo.com`.
+
 ## 0.3.1 — 2026-12-03
 
 - Security: weather requests no longer go through a proxy taken from the server's environment

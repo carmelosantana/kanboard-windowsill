@@ -1,10 +1,12 @@
 <?php
 require_once 'tests/units/Base.php';
+require_once __DIR__.'/WindowsillHarness.php';
 
 use Kanboard\Core\Http\Request;
 use Kanboard\Core\Plugin\Loader;
 use KanboardTests\units\Base;
 use Symfony\Contracts\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class AssetsTest extends Base
 {
@@ -46,6 +48,7 @@ class AssetsTest extends Base
     }
 
     /** @dataProvider assetRoutes */
+    #[DataProvider('assetRoutes')]
     public function testAssetsLoadOnlyOnOwnRoutes(
         string $controller,
         string $action,

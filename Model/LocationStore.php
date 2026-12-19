@@ -17,10 +17,14 @@ class LocationStore extends Base
      */
     public const KEYS = [
         'windowsill_lat', 'windowsill_lon', 'windowsill_label',
-        'windowsill_units', ForecastCache::CACHE_KEY, ForecastCache::FAILED_KEY,
+        'windowsill_units', self::ART_KEY, ForecastCache::LEGACY_KEY, ForecastCache::FAILED_KEY,
     ];
 
     public const UNITS = ['us', 'metric'];
+
+    /** Card art styles; the first is the default. */
+    public const ARTS = ['realistic', 'toon', 'none'];
+    public const ART_KEY = 'windowsill_art';
 
     private const LABEL_MAX = 120;
 
@@ -94,8 +98,31 @@ class LocationStore extends Base
         $this->store($userId, ['windowsill_units' => $units]);
     }
 
+    /** The user's card art style; missing or corrupt reads as the default. */
+    public function art(int $userId): string
+    {
+        $art = $this->userMetadataModel->get($userId, self::ART_KEY, '');
+        return in_array($art, self::ARTS, true) ? $art : self::ARTS[0];
+    }
+
+    /**
+     * @throws \InvalidArgumentException for a style not in ARTS
+     * @throws \RuntimeException when it could not be stored
+     */
+    public function setArt(int $userId, string $art): void
+    {
+        if (!in_array($art, self::ARTS, true)) {
+            throw new \InvalidArgumentException('Unknown art style.');
+        }
+        if (!$this->userMetadataModel->save($userId, [self::ART_KEY => $art])) {
+            throw new \RuntimeException('Could not store art style');
+        }
+    }
+
+    /** Removes everything Windowsill keeps for the user: location, preferences and both cache rows. */
     public function clear(int $userId): void
     {
+        $this->windowsillCache->clear($userId);
         foreach (self::KEYS as $key) {
             $this->userMetadataModel->remove($userId, $key);
         }

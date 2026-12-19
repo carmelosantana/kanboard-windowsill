@@ -76,6 +76,15 @@ class Throttle extends Base
         $this->row($userId, self::LEASE)->eq('value', $ownValue)->remove();
     }
 
+    /**
+     * Seconds until the current lease expires (0 when none is held or it has expired).
+     */
+    public function leaseWaitSeconds(int $userId, int $now): int
+    {
+        $expires = self::stamp($this->value($userId, self::LEASE), $now + self::LEASE_TTL);
+        return max(0, $expires - $now);
+    }
+
     public function fetchWaitSeconds(int $userId, int $now): int
     {
         $last = self::stamp($this->value($userId, self::FETCH), $now);

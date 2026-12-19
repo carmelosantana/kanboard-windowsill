@@ -1,5 +1,6 @@
 <?php
 require_once 'tests/units/Base.php';
+require_once __DIR__.'/WindowsillHarness.php';
 
 use KanboardTests\units\Base;
 use Kanboard\Core\Controller\AccessForbiddenException;
@@ -22,6 +23,7 @@ class WindowsillControllerTest extends Base
     protected function setUp(): void
     {
         parent::setUp();
+        WindowsillHarness::loadSchema($this->container);
         $this->container['logger'] = $this->createMock(\Psr\Log\LoggerInterface::class);
         (new Plugin($this->container))->initialize();
 
@@ -284,6 +286,78 @@ class WindowsillControllerTest extends Base
         $this->assertRedirectedToSettings();
         $this->assertSame('Location removed.', $this->container['flash']->getMessage('success'));
         $this->assertNull($this->store()->get($this->alice));
+    }
+
+    public function testSettingsShowsTheCardArtChoice(): void
+    {
+        $this->seedLocation($this->alice);
+
+        $html = $this->call('settings');
+        $this->assertMatchesRegularExpression('/<label for="form-art"\s*>Card art<\/label>/', $html);
+        $this->assertMatchesRegularExpression('/<select name="art" id="form-art"[^>]*>/', $html);
+        $this->assertStringContainsString('<option value="realistic" selected="selected">Realistic</option>', $html);
+        $this->assertStringContainsString('<option value="toon">Toon</option>', $html);
+        $this->assertStringContainsString('<option value="none">None</option>', $html);
+
+        $this->store()->setArt($this->alice, 'toon');
+        $this->assertStringContainsString('<option value="toon" selected="selected">Toon</option>', $this->call('settings'));
+    }
+
+    public function testUnitsFormSavesTheCardArt(): void
+    {
+        $this->seedLocation($this->alice);
+
+        $this->call('units', ['units' => 'metric', 'art' => 'none']);
+
+        $this->assertRedirectedToSettings();
+        $this->assertSame('', (string) $this->container['flash']->getMessage('failure'));
+        $this->assertSame('metric', $this->store()->get($this->alice)['units']);
+        $this->assertSame('none', $this->store()->art($this->alice));
+    }
+
+    public function testUnitsFormWithoutArtKeepsIt(): void
+    {
+        $this->seedLocation($this->alice);
+        $this->store()->setArt($this->alice, 'toon');
+
+        $this->call('units', ['units' => 'metric']);
+
+        $this->assertSame('toon', $this->store()->art($this->alice));
+    }
+
+    public static function badArt(): array
+    {
+        return ['unknown style' => ['neon'], 'empty' => [''], 'array' => [['toon']]];
+    }
+
+    /**
+     * @dataProvider badArt
+     */
+    #[DataProvider('badArt')]
+    public function testInvalidArtFlashesAndSavesNothing(mixed $art): void
+    {
+        $this->seedLocation($this->alice);
+        $this->store()->setArt($this->alice, 'toon');
+        $before = $this->store()->get($this->alice);
+
+        $this->call('units', ['units' => 'metric', 'art' => $art]);
+
+        $this->assertRedirectedToSettings();
+        $this->assertSame('That card art is not valid.', $this->container['flash']->getMessage('failure'));
+        $this->assertSame($before, $this->store()->get($this->alice), 'units unchanged too');
+        $this->assertSame('toon', $this->store()->art($this->alice));
+    }
+
+    public function testArtWritesOnlyTheSessionUser(): void
+    {
+        $this->seedLocation($this->alice);
+        $this->seedLocation($this->bob);
+        $otherUser = ['user_id' => (string) $this->bob];
+
+        $this->call('units', ['units' => 'us', 'art' => 'none'] + $otherUser, query: $otherUser);
+
+        $this->assertSame('none', $this->store()->art($this->alice));
+        $this->assertSame('realistic', $this->store()->art($this->bob));
     }
 
     public function testSaveWritesOnlyTheSessionUser(): void

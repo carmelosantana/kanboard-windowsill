@@ -1,6 +1,6 @@
 {
     "name": "Windowsill",
-    "description": "A per-user weather widget on the Kanboard dashboard: current conditions and a three-day forecast.",
+    "description": "A per-user weather widget on the Kanboard dashboard: current conditions, hourly and 7-day forecasts, air quality, an almanac of past years and weather art.",
     "version": "0.3.1",
     "author": "Carmelo Santana",
     "homepage": "https://github.com/carmelosantana/kanboard-windowsill",
@@ -11,8 +11,8 @@
     "recommends": [
         {
             "plugin": "Harbor",
-            "min_version": "2.3.0",
-            "reason": "Themes the dashboard weather widget"
+            "min_version": "2.8.0",
+            "reason": "Themes the dashboard weather card: tokens, progress slots and the glass surfaces"
         }
     ]
 }

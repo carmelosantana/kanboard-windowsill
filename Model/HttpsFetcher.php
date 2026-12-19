@@ -5,13 +5,13 @@ namespace Kanboard\Plugin\Windowsill\Model;
 use Pimple\Container;
 
 /**
- * The plugin's only outbound transport: HTTPS GET to two fixed Open-Meteo hosts, never following a
+ * The plugin's only outbound transport: HTTPS GET to four fixed Open-Meteo hosts, never following a
  * redirect, bounded in time and size. Every failure is a ProviderException with a fixed message
  * (never the URL), and nothing is logged here: OpenMeteoClient owns the one fixed warning.
  */
 class HttpsFetcher
 {
-    const ALLOWED_HOSTS = ['api.open-meteo.com', 'geocoding-api.open-meteo.com'];
+    const ALLOWED_HOSTS = ['api.open-meteo.com', 'geocoding-api.open-meteo.com', 'air-quality-api.open-meteo.com', 'archive-api.open-meteo.com'];
     const TIMEOUT = 5;
     const CONNECT_TIMEOUT = 3;
     const MAX_BYTES = 65536;

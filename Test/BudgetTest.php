@@ -1,5 +1,6 @@
 <?php
 require_once 'tests/units/Base.php';
+require_once __DIR__.'/WindowsillHarness.php';
 
 use KanboardTests\units\Base;
 use Kanboard\Model\SettingModel;
@@ -16,6 +17,7 @@ class BudgetTest extends Base
     protected function setUp(): void
     {
         parent::setUp();
+        WindowsillHarness::loadSchema($this->container);
         (new Plugin($this->container))->initialize();
     }
 

@@ -141,7 +141,7 @@ class HttpsFetcherTest extends Base
 
     public function testConstants(): void
     {
-        $this->assertSame(['api.open-meteo.com', 'geocoding-api.open-meteo.com'], HttpsFetcher::ALLOWED_HOSTS);
+        $this->assertSame(['api.open-meteo.com', 'geocoding-api.open-meteo.com', 'air-quality-api.open-meteo.com', 'archive-api.open-meteo.com'], HttpsFetcher::ALLOWED_HOSTS);
         $this->assertSame(5, HttpsFetcher::TIMEOUT);
         $this->assertSame(3, HttpsFetcher::CONNECT_TIMEOUT);
         $this->assertSame(65536, HttpsFetcher::MAX_BYTES);
@@ -153,6 +153,10 @@ class HttpsFetcherTest extends Base
             'plain http' => ['http://api.open-meteo.com/v1/forecast'],
             'other host' => ['https://evil.example/v1/forecast'],
             'suffix host' => ['https://api.open-meteo.com.evil.example/'],
+            'archive suffix host' => ['https://archive-api.open-meteo.com.evil.example/'],
+            'air-quality look-alike' => ['https://air-quality-api.open-meteo.co/'],
+            'other open-meteo host' => ['https://customer-api.open-meteo.com/'],
+            'archive over http' => ['http://archive-api.open-meteo.com/v1/archive'],
             'credentials' => ['https://user:pass@api.open-meteo.com/'],
             'other port' => ['https://api.open-meteo.com:8443/'],
             'ftp' => ['ftp://api.open-meteo.com/'],
@@ -195,6 +199,8 @@ class HttpsFetcherTest extends Base
         return [
             'forecast' => ['https://api.open-meteo.com/v1/forecast?latitude=52.52'],
             'geocoding' => ['https://geocoding-api.open-meteo.com/v1/search?name=x'],
+            'air quality' => ['https://air-quality-api.open-meteo.com/v1/air-quality?latitude=52.52'],
+            'archive' => ['https://archive-api.open-meteo.com/v1/archive?latitude=52.52'],
             'upper case host' => ['https://API.OPEN-METEO.COM/'],
             'explicit 443' => ['https://api.open-meteo.com:443/v1/forecast'],
         ];

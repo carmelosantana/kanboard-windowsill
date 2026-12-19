@@ -1,16 +1,22 @@
 <?php
 require_once 'tests/units/Base.php';
+require_once __DIR__.'/WindowsillHarness.php';
 
 use KanboardTests\units\Base;
 use Kanboard\Plugin\Windowsill\Model\ForecastCache;
-use Kanboard\Plugin\Windowsill\Model\HttpsFetcher;
-use Kanboard\Plugin\Windowsill\Model\OpenMeteoClient;
 use Kanboard\Plugin\Windowsill\Plugin;
-use PHPUnit\Framework\Attributes\DataProvider;
 
 class ForecastCacheTest extends Base
 {
-    private const KEY = '52.52,13.41,us';
+    private string $key;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        WindowsillHarness::loadSchema($this->container);
+        (new Plugin($this->container))->initialize();
+        $this->key = ForecastCache::keyFor(['lat' => 52.52, 'lon' => 13.41, 'units' => 'us']);
+    }
 
     private function user(string $name): int
     {
@@ -19,214 +25,174 @@ class ForecastCacheTest extends Base
 
     private function cache(): ForecastCache
     {
-        return new ForecastCache($this->container);
+        return $this->container['windowsillCache'];
     }
 
-    /**
-     * The Task 3 fixture forecast, as produced by OpenMeteoClient::forecast().
-     */
-    private function fixtureForecast(): array
+    private function rows(): array
     {
-        $http = $this->createMock(HttpsFetcher::class);
-        $http->method('get')->willReturn(file_get_contents(__DIR__.'/fixtures/forecast.json'));
-        $this->container['windowsillHttp'] = $http;
-        return (new OpenMeteoClient($this->container))->forecast(52.52, 13.41, 'us');
+        return $this->container['db']->table(ForecastCache::TABLE)->asc('user_id')->asc('kind')->findAll();
     }
 
-    private static function worstCase(): array
+    public function testKeyIsAnOpaqueDigestOfRoundedLocation(): void
     {
-        $day = fn (string $date) => ['date' => $date, 'code' => 99, 'max' => -149.9, 'min' => -149.9, 'pop' => 100];
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/D', $this->key);
+        $this->assertSame($this->key, ForecastCache::keyFor(['lat' => 52.521, 'lon' => 13.414, 'units' => 'us']));
+        $this->assertNotSame($this->key, ForecastCache::keyFor(['lat' => 52.52, 'lon' => 13.41, 'units' => 'metric']));
+        $this->assertNotSame($this->key, ForecastCache::keyFor(['lat' => 52.53, 'lon' => 13.41, 'units' => 'us']));
+        $this->assertStringNotContainsString('52.52', $this->key);
+    }
+
+    public function testForecastRoundTripKeepsFloats(): void
+    {
+        $id = $this->user('a');
+        $forecast = WindowsillHarness::forecast();
+        $forecast['current']['temp'] = 36.0;
+        $forecast['current']['uv'] = 0.0;
+        $this->assertTrue($this->cache()->write($id, $forecast, 1800000000, $this->key));
+        $entry = $this->cache()->read($id);
+        $this->assertSame(['fetched_at' => 1800000000, 'key' => $this->key, 'forecast' => $forecast], $entry);
+        $this->assertSame(36.0, $entry['forecast']['current']['temp']);
+        $row = $this->rows()[0];
+        $this->assertStringNotContainsString('52.52', $row['payload'].$row['cache_key']);
+    }
+
+    public function testAlmanacRoundTrip(): void
+    {
+        $id = $this->user('a');
+        $almanac = WindowsillHarness::almanac();
+        $this->assertTrue($this->cache()->writeAlmanac($id, $almanac, 1800000000, $this->key));
+        $this->assertSame(['fetched_at' => 1800000000, 'key' => $this->key, 'almanac' => $almanac], $this->cache()->readAlmanac($id));
+        $this->assertNull($this->cache()->read($id), 'kinds are separate');
+    }
+
+    public function testUpsertReplacesAndKeepsOneRowPerUserAndKind(): void
+    {
+        $a = $this->user('a');
+        $b = $this->user('b');
+        $this->assertTrue($this->cache()->write($a, WindowsillHarness::forecast(), 100, $this->key));
+        $this->assertTrue($this->cache()->write($a, WindowsillHarness::forecast(), 100, $this->key), 'identical rewrite');
+        $this->assertTrue($this->cache()->write($a, WindowsillHarness::forecast(temp: 50.5), 200, $this->key));
+        $this->assertTrue($this->cache()->writeAlmanac($a, WindowsillHarness::almanac(), 150, $this->key));
+        $this->assertTrue($this->cache()->write($b, WindowsillHarness::forecast(temp: 1.5), 300, $this->key));
+
+        $rows = $this->rows();
+        $this->assertSame([[$a, 'almanac'], [$a, 'forecast'], [$b, 'forecast']],
+            array_map(fn ($r) => [(int) $r['user_id'], $r['kind']], $rows));
+        $this->assertSame(200, $this->cache()->read($a)['fetched_at']);
+        $this->assertSame(50.5, $this->cache()->read($a)['forecast']['current']['temp']);
+        $this->assertSame(1.5, $this->cache()->read($b)['forecast']['current']['temp']);
+    }
+
+    public function testInvalidInputIsNotWritten(): void
+    {
+        $id = $this->user('a');
+        $bad = WindowsillHarness::forecast();
+        unset($bad['aqi']);
+        $this->assertFalse($this->cache()->write($id, $bad, 100, $this->key));
+        $this->assertFalse($this->cache()->write($id, WindowsillHarness::forecast(), -1, $this->key));
+        $this->assertFalse($this->cache()->write($id, WindowsillHarness::forecast(), 100, 'not-a-digest'));
+        $almanac = WindowsillHarness::almanac();
+        $almanac['years'][0]['state'] = 'guess';
+        $this->assertFalse($this->cache()->writeAlmanac($id, $almanac, 100, $this->key));
+        $this->assertSame([], $this->rows());
+    }
+
+    public function testPayloadSizeBoundary(): void
+    {
+        $id = $this->user('a');
+        $this->assertTrue($this->cache()->store($id, 'forecast', 1, $this->key, str_repeat('x', ForecastCache::MAX_PAYLOAD)));
+        $this->assertFalse($this->cache()->store($id, 'forecast', 1, $this->key, str_repeat('x', ForecastCache::MAX_PAYLOAD + 1)));
+        $this->assertSame(16384, ForecastCache::MAX_PAYLOAD);
+        $this->assertSame(ForecastCache::MAX_PAYLOAD, strlen($this->rows()[0]['payload']));
+    }
+
+    public static function tampered(): array
+    {
         return [
-            'utc_offset' => -50400,
-            'current' => ['temp' => -149.9, 'feels' => -149.9, 'code' => 99, 'wind' => 499.9, 'is_day' => true],
-            'days' => [$day('2026-11-23'), $day('2026-11-24'), $day('2026-11-25')],
+            'not json' => ['{'],
+            'json list' => ['[1,2]'],
+            'shape failure' => ['{"utc_offset":1}'],
+            'deep' => [str_repeat('[', 40).str_repeat(']', 40)],
         ];
     }
 
-    private function assertForecastEquals(array $expected, array $actual): void
+    /** @dataProvider tampered */
+    #[\PHPUnit\Framework\Attributes\DataProvider('tampered')]
+    public function testTamperedPayloadIsAMiss(string $payload): void
     {
-        $round = function (array $f): array {
-            array_walk_recursive($f, function (&$v) {
-                if (is_float($v)) {
-                    $v = round($v, 1);
-                }
-            });
-            return $f;
-        };
-        $this->assertSame($round($expected), $round($actual));
-    }
-
-    public function testContainerRegistersCache(): void
-    {
-        (new Plugin($this->container))->initialize();
-        $this->assertInstanceOf(ForecastCache::class, $this->container['windowsillCache']);
-    }
-
-    public function testKeyFor(): void
-    {
-        $this->assertSame(self::KEY, ForecastCache::keyFor(['lat' => 52.52, 'lon' => 13.41, 'label' => 'Berlin', 'units' => 'us']));
-        $this->assertSame('-89.99,-179.99,metric', ForecastCache::keyFor(['lat' => -89.99, 'lon' => -179.99, 'label' => 'x', 'units' => 'metric']));
-    }
-
-    public function testRoundTrip(): void
-    {
-        $forecast = $this->fixtureForecast();
-        $cache = $this->cache();
-
-        $raw = $cache->encode($forecast, 1700000000, self::KEY);
-        $this->assertIsString($raw);
-        $this->assertLessThanOrEqual(ForecastCache::MAX_LEN, strlen($raw));
-
-        $decoded = $cache->decode($raw);
-        $this->assertNotNull($decoded);
-        $this->assertSame(1700000000, $decoded['fetched_at']);
-        $this->assertSame(self::KEY, $decoded['key']);
-        $this->assertForecastEquals($forecast, $decoded['forecast']);
-        $this->assertSame(36.0, $decoded['forecast']['current']['temp']);
-        $this->assertFalse($decoded['forecast']['current']['is_day']);
-    }
-
-    public function testNullPopRoundTrips(): void
-    {
-        $forecast = $this->fixtureForecast();
-        $forecast['days'][1]['pop'] = null;
-        $decoded = $this->cache()->decode($this->cache()->encode($forecast, 1, self::KEY));
-        $this->assertNull($decoded['forecast']['days'][1]['pop']);
-        $this->assertForecastEquals($forecast, $decoded['forecast']);
-    }
-
-    public function testWriteAndRead(): void
-    {
-        $id = $this->user('alice');
-        $forecast = $this->fixtureForecast();
-
+        $id = $this->user('a');
+        $this->assertTrue($this->cache()->store($id, 'forecast', 1, $this->key, $payload));
+        $this->assertTrue($this->cache()->store($id, 'almanac', 1, $this->key, $payload));
         $this->assertNull($this->cache()->read($id));
-        $this->assertTrue($this->cache()->write($id, $forecast, 1700000000, self::KEY));
-
-        $read = $this->cache()->read($id);
-        $this->assertSame(1700000000, $read['fetched_at']);
-        $this->assertSame(self::KEY, $read['key']);
-        $this->assertForecastEquals($forecast, $read['forecast']);
+        $this->assertNull($this->cache()->readAlmanac($id));
     }
 
-    public function testWorstCaseFitsColumn(): void
+    public function testBadStoredKeyOrTimeIsAMiss(): void
     {
-        $raw = $this->cache()->encode(self::worstCase(), 9999999999, '-89.99,-179.99,metric');
-        $this->assertIsString($raw);
-        $this->assertLessThanOrEqual(255, strlen($raw));
-        $this->assertNotNull($this->cache()->decode($raw));
+        $id = $this->user('a');
+        $this->assertTrue($this->cache()->write($id, WindowsillHarness::forecast(), 100, $this->key));
+        $this->container['db']->table(ForecastCache::TABLE)->eq('user_id', $id)->update(['cache_key' => 'zz']);
+        $this->assertNull($this->cache()->read($id));
+        $this->container['db']->table(ForecastCache::TABLE)->eq('user_id', $id)->update(['cache_key' => $this->key, 'fetched_at' => -5]);
+        $this->assertNull($this->cache()->read($id));
     }
 
-    public function testInvalidForecastIsNotEncoded(): void
+    public function testLegacyMetadataCacheIsAMissAndRemovedOnWrite(): void
     {
-        $id = $this->user('bob');
-        $forecast = $this->fixtureForecast();
-        $forecast['current']['temp'] = 1e200;
+        $id = $this->user('a');
+        $legacy = '1|1800000000|52.52,13.41,us|3600|36.0,28.1,2,9.3,0|2026-11-23,71,38.6,32.7,30;2026-11-24,77,35.9,32.4,13;2026-11-25,3,35.6,30.6,0';
+        $this->container['userMetadataModel']->save($id, [ForecastCache::LEGACY_KEY => $legacy]);
+        $this->assertNull($this->cache()->read($id));
 
-        $this->assertNull($this->cache()->encode($forecast, 1700000000, self::KEY));
-        $this->assertFalse($this->cache()->write($id, $forecast, 1700000000, self::KEY));
-        $this->assertFalse($this->container['userMetadataModel']->exists($id, 'windowsill_cache'));
+        $bad = WindowsillHarness::forecast();
+        $bad['days'] = [];
+        $this->assertFalse($this->cache()->write($id, $bad, 100, $this->key));
+        $this->assertSame($legacy, $this->container['userMetadataModel']->get($id, ForecastCache::LEGACY_KEY), 'kept when the write fails');
+
+        $this->assertTrue($this->cache()->write($id, WindowsillHarness::forecast(), 100, $this->key));
+        $this->assertSame('', $this->container['userMetadataModel']->get($id, ForecastCache::LEGACY_KEY, ''));
     }
 
-    public function testCommaDecimalLocale(): void
+    public function testClearRemovesBothKindsForThatUserOnly(): void
     {
-        $previous = setlocale(LC_NUMERIC, '0');
-        try {
-            if (setlocale(LC_NUMERIC, 'en_DK.utf8') === false) {
-                $this->markTestSkipped('en_DK.utf8 locale not installed');
-            }
-            if (sprintf('%.2f', 52.52) !== '52,52') {
-                $this->markTestSkipped('locale does not format with a decimal comma');
-            }
-            $this->assertSame(self::KEY, ForecastCache::keyFor(['lat' => 52.52, 'lon' => 13.41, 'label' => 'Berlin', 'units' => 'us']));
-
-            $forecast = $this->fixtureForecast();
-            $decoded = $this->cache()->decode($this->cache()->encode($forecast, 1700000000, self::KEY));
-            $this->assertNotNull($decoded);
-            $this->assertForecastEquals($forecast, $decoded['forecast']);
-        } finally {
-            setlocale(LC_NUMERIC, $previous);
-        }
+        $a = $this->user('a');
+        $b = $this->user('b');
+        $this->cache()->write($a, WindowsillHarness::forecast(), 100, $this->key);
+        $this->cache()->writeAlmanac($a, WindowsillHarness::almanac(), 100, $this->key);
+        $this->cache()->write($b, WindowsillHarness::forecast(), 100, $this->key);
+        $this->container['userMetadataModel']->save($a, [ForecastCache::LEGACY_KEY => 'x']);
+        $this->cache()->clear($a);
+        $this->assertNull($this->cache()->read($a));
+        $this->assertNull($this->cache()->readAlmanac($a));
+        $this->assertSame('', $this->container['userMetadataModel']->get($a, ForecastCache::LEGACY_KEY, ''));
+        $this->assertNotNull($this->cache()->read($b));
     }
 
-    public static function garbage(): array
+    public function testDeletingTheUserCascades(): void
     {
-        $head = '1|1700000000|52.52,13.41,us|3600|36.0,28.1,2,9.3,0|';
-        $d1 = '2026-11-23,71,38.6,32.7,30';
-        $d2 = '2026-11-24,77,35.9,32.4,13';
-        $d3 = '2026-11-25,3,35.6,30.6,0';
-        $valid = $head.$d1.';'.$d2.';'.$d3;
-        return [
-            'empty' => [''],
-            'garbage' => ['garbage'],
-            'three fields' => ['1|x|y'],
-            'unknown version' => ['2'.substr($valid, 1)],
-            'two days' => [$head.$d1.';'.$d2],
-            'bad date' => [$head.'2026-13-45,71,38.6,32.7,30;'.$d2.';'.$d3],
-            'temp not a number' => [str_replace('36.0,28.1', 'abc,28.1', $valid)],
-            'extra field' => [$valid.'|x'],
-            'missing field' => ['1|1700000000|52.52,13.41,us|36.0,28.1,2,9.3,0|'.$d1.';'.$d2.';'.$d3],
-            'pop 101' => [$head.'2026-11-23,71,38.6,32.7,101;'.$d2.';'.$d3],
-            'is_day 2' => [str_replace('9.3,0|', '9.3,2|', $valid)],
-            'fetched_at negative' => [str_replace('|1700000000|', '|-1|', $valid)],
-            'bad key' => [str_replace('52.52,13.41,us', 'x', $valid)],
-        ];
+        $a = $this->user('a');
+        $b = $this->user('b');
+        $this->cache()->write($a, WindowsillHarness::forecast(), 100, $this->key);
+        $this->cache()->writeAlmanac($a, WindowsillHarness::almanac(), 100, $this->key);
+        $this->cache()->write($b, WindowsillHarness::forecast(), 100, $this->key);
+        $this->assertTrue($this->container['userModel']->remove($a));
+        $this->assertSame([$b], array_map(fn ($r) => (int) $r['user_id'], $this->rows()));
     }
 
-    public function testValidRowDecodes(): void
+    public function testWriteForAMissingUserFails(): void
     {
-        // Guards the garbage cases: the row they mutate is itself valid.
-        $valid = '1|1700000000|52.52,13.41,us|3600|36.0,28.1,2,9.3,0|2026-11-23,71,38.6,32.7,30;2026-11-24,77,35.9,32.4,13;2026-11-25,3,35.6,30.6,0';
-        $this->assertNotNull($this->cache()->decode($valid));
-    }
-
-    /**
-     * @dataProvider garbage
-     */
-    #[DataProvider('garbage')]
-    public function testDecodeRejectsGarbage(string $raw): void
-    {
-        $this->assertNull($this->cache()->decode($raw));
-    }
-
-    public static function oversized(): array
-    {
-        $valid = '1|1700000000|52.52,13.41,us|3600|36.0,28.1,2,9.3,0|2026-11-23,71,38.6,32.7,30;2026-11-24,77,35.9,32.4,13;2026-11-25,3,35.6,30.6,0';
-        return [
-            '256 bytes' => [$valid.str_repeat('0', ForecastCache::MAX_LEN + 1 - strlen($valid))],
-            '1 MB' => [str_repeat($valid.'|', intdiv(1 << 20, strlen($valid) + 1) + 1)],
-        ];
-    }
-
-    /**
-     * @dataProvider oversized
-     */
-    #[DataProvider('oversized')]
-    public function testDecodeRejectsOversizedInput(string $raw): void
-    {
-        $this->assertGreaterThan(ForecastCache::MAX_LEN, strlen($raw));
-        $this->assertNull($this->cache()->decode($raw));
-    }
-
-    public function testDecodeDoesNotSplitOversizedInput(): void
-    {
-        // A metadata value longer than the column allows is rejected before explode() allocates per-field strings.
-        $raw = str_repeat('|', 1 << 20);
-        memory_reset_peak_usage();
-        $before = memory_get_peak_usage();
-        $this->assertNull($this->cache()->decode($raw));
-        $this->assertLessThan(1 << 20, memory_get_peak_usage() - $before);
+        $this->assertFalse($this->cache()->write(9999, WindowsillHarness::forecast(), 100, $this->key));
     }
 
     public function testFailedAtRoundTrip(): void
     {
-        $id = $this->user('carol');
+        $id = $this->user('a');
         $this->assertSame(0, $this->cache()->failedAt($id));
-
-        $this->cache()->markFailed($id, 1700000000);
-        $this->assertSame(1700000000, $this->cache()->failedAt($id));
-
+        $this->cache()->markFailed($id, 1800000000);
+        $this->assertSame(1800000000, $this->cache()->failedAt($id));
         $this->cache()->clearFailed($id);
+        $this->assertSame(0, $this->cache()->failedAt($id));
+        $this->container['userMetadataModel']->save($id, [ForecastCache::FAILED_KEY => 'abc']);
         $this->assertSame(0, $this->cache()->failedAt($id));
     }
 }

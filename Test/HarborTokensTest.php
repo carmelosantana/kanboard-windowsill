@@ -10,9 +10,24 @@ class HarborTokensTest extends TestCase
         '--border',
         '--card',
         '--card-foreground',
+        '--destructive',
+        '--muted',
         '--muted-foreground',
         '--primary',
+        '--radius-lg',
+        '--radius-md',
+        '--ring',
         '--row-line',
+        '--shadow-md',
+        '--success',
+        '--warning',
+    ];
+
+    /** Harbor's dark-stage overrides (kit-float.css): the glass over art reads them so text stays light on any image. */
+    private const STAGE_TOKENS = [
+        '--stage-dark-background',
+        '--stage-dark-card',
+        '--stage-dark-foreground',
     ];
 
     public function testOwnCssHexOnlyAsTokenFallbacks(): void
@@ -26,7 +41,7 @@ class HarborTokensTest extends TestCase
             '~\bvar\((?<body>(?:[^()]++|\((?&body)\))*)\)~i',
             static function (array $match): string {
                 preg_match('~^\s*(--[\w-]+)\s*,~', $match['body'], $first);
-                return in_array($first[1] ?? '', self::KIT_TOKENS, true) ? 'var()' : $match[0];
+                return in_array($first[1] ?? '', [...self::KIT_TOKENS, ...self::STAGE_TOKENS], true) ? 'var()' : $match[0];
             },
             $css
         );
@@ -43,5 +58,24 @@ class HarborTokensTest extends TestCase
                 $this->assertMatchesRegularExpression('~^\s*'.preg_quote($token, '~').'\s*:~m', $tokens);
             }
         }
+        $floatPath = PLUGINS_DIR.'/Harbor/Assets/css/kit-float.css';
+        if (is_readable($floatPath)) {
+            $float = file_get_contents($floatPath);
+            foreach (self::STAGE_TOKENS as $token) {
+                $this->assertStringContainsString('var('.$token.',', $float);
+            }
+        }
+    }
+
+    public function testGlassDegrades(): void
+    {
+        $css = file_get_contents(__DIR__.'/../Assets/css/windowsill.css');
+        // backdrop-filter only inside @supports, solid panels for reduced transparency, no motion when reduced.
+        $outsideSupports = preg_replace('~@supports\s*\(backdrop-filter[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}~', '', $css);
+        $outsideSupports = preg_replace('~@media \(prefers-reduced-transparency: reduce\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}~', '', $outsideSupports);
+        $this->assertDoesNotMatchRegularExpression('~backdrop-filter:\s*blur~', $outsideSupports);
+        $this->assertStringContainsString('@media (prefers-reduced-transparency: reduce)', $css);
+        $this->assertStringContainsString('@media (prefers-reduced-motion: reduce)', $css);
+        $this->assertMatchesRegularExpression('~\.windowsill \[hidden\]\s*\{\s*display: none~', $css);
     }
 }

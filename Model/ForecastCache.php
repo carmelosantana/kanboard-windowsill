@@ -4,126 +4,94 @@ namespace Kanboard\Plugin\Windowsill\Model;
 use Kanboard\Core\Base;
 
 /**
- * Per-user forecast cache in one user_has_metadata value (VARCHAR(255)), plus the last failure time.
+ * Per-user forecast and almanac cache in the `windowsill_cache` table (one row per user and kind, JSON payload),
+ * plus the last provider failure time in user metadata.
  *
- * Format, version 1 (floats %.1F so a comma-decimal LC_NUMERIC never leaks in; pop empty when null):
- * 1|<fetched_at>|<key>|<utc_offset>|<temp>,<feels>,<code>,<wind>,<is_day 0/1>|<date>,<code>,<max>,<min>,<pop>;<day2>;<day3>
- *
- * Anything that does not parse, or decodes to a forecast failing ForecastShape::check(), is a miss (null).
+ * The cache key is an opaque SHA-256 of the rounded location and units, so no coordinates are stored in the row.
+ * Anything that does not decode, or decodes to a shape that fails its validator, is a miss (null).
+ * 0.3 kept a 255-character forecast in user metadata (LEGACY_KEY): it is never read, and is removed by the next
+ * successful forecast write and by clear().
  */
 class ForecastCache extends Base
 {
-    public const MAX_LEN = 255;
+    public const TABLE = 'windowsill_cache';
+    public const MAX_PAYLOAD = 16384;
+    public const KINDS = ['forecast', 'almanac'];
 
-    private const VERSION = '1';
-    public const CACHE_KEY = 'windowsill_cache';
+    public const LEGACY_KEY = 'windowsill_cache';
     public const FAILED_KEY = 'windowsill_failed_at';
 
-    private const INT = '-?\d{1,6}';
-    private const FLOAT = '-?\d{1,3}\.\d';
+    private const JSON_FLAGS = JSON_PRESERVE_ZERO_FRACTION | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
 
     public static function keyFor(array $location): string
     {
-        return sprintf('%.2F,%.2F,%s', $location['lat'], $location['lon'], $location['units']);
-    }
-
-    public function encode(array $forecast, int $fetchedAt, string $key): ?string
-    {
-        if ($fetchedAt < 0 || str_contains($key, '|') || !ForecastShape::check($forecast)) {
-            return null;
-        }
-
-        $c = $forecast['current'];
-        $days = array_map(fn (array $d) => sprintf(
-            '%s,%d,%.1F,%.1F,%s',
-            $d['date'], $d['code'], $d['max'], $d['min'], $d['pop'] === null ? '' : (string) $d['pop']
-        ), $forecast['days']);
-
-        $raw = implode('|', [
-            self::VERSION,
-            (string) $fetchedAt,
-            $key,
-            (string) $forecast['utc_offset'],
-            sprintf('%.1F,%.1F,%d,%.1F,%d', $c['temp'], $c['feels'], $c['code'], $c['wind'], $c['is_day'] ? 1 : 0),
-            implode(';', $days),
-        ]);
-
-        return strlen($raw) <= self::MAX_LEN ? $raw : null;
+        return hash('sha256', sprintf('%.2F,%.2F,%s', $location['lat'], $location['lon'], $location['units']));
     }
 
     /**
      * @return array{fetched_at: int, key: string, forecast: array}|null
      */
-    public function decode(string $raw): ?array
-    {
-        // Core's user integrations form can store any length; never split what encode() could not have written.
-        if (strlen($raw) > self::MAX_LEN) {
-            return null;
-        }
-        $fields = explode('|', $raw);
-        if (count($fields) !== 6 || $fields[0] !== self::VERSION) {
-            return null;
-        }
-        [, $fetchedAt, $key, $offset, $current, $days] = $fields;
-
-        if (!preg_match('/^\d{1,10}$/D', $fetchedAt)
-            || !preg_match('/^-?\d{1,2}\.\d{2},-?\d{1,3}\.\d{2},(us|metric)$/D', $key)
-            || !preg_match('/^'.self::INT.'$/D', $offset)) {
-            return null;
-        }
-
-        $f = self::FLOAT;
-        $i = self::INT;
-        if (!preg_match("/^($f),($f),($i),($f),([01])$/D", $current, $c)) {
-            return null;
-        }
-
-        $parsedDays = [];
-        foreach (explode(';', $days) as $day) {
-            if (!preg_match("/^(\d{4}-\d{2}-\d{2}),($i),($f),($f),(\d{0,3})$/D", $day, $d)) {
-                return null;
-            }
-            $parsedDays[] = [
-                'date' => $d[1],
-                'code' => (int) $d[2],
-                'max' => (float) $d[3],
-                'min' => (float) $d[4],
-                'pop' => $d[5] === '' ? null : (int) $d[5],
-            ];
-        }
-
-        $forecast = [
-            'utc_offset' => (int) $offset,
-            'current' => [
-                'temp' => (float) $c[1],
-                'feels' => (float) $c[2],
-                'code' => (int) $c[3],
-                'wind' => (float) $c[4],
-                'is_day' => $c[5] === '1',
-            ],
-            'days' => $parsedDays,
-        ];
-
-        if (!ForecastShape::check($forecast)) {
-            return null;
-        }
-
-        return ['fetched_at' => (int) $fetchedAt, 'key' => $key, 'forecast' => $forecast];
-    }
-
     public function read(int $userId): ?array
     {
-        $raw = $this->userMetadataModel->get($userId, self::CACHE_KEY, '');
-        return is_string($raw) && $raw !== '' ? $this->decode($raw) : null;
+        $row = $this->load($userId, 'forecast');
+        return $row !== null && ForecastShape::check($row['data'])
+            ? ['fetched_at' => $row['fetched_at'], 'key' => $row['key'], 'forecast' => $row['data']]
+            : null;
     }
 
     public function write(int $userId, array $forecast, int $fetchedAt, string $key): bool
     {
-        $raw = $this->encode($forecast, $fetchedAt, $key);
-        if ($raw === null) {
+        if (!ForecastShape::check($forecast) || !$this->put($userId, 'forecast', $fetchedAt, $key, $forecast)) {
             return false;
         }
-        return (bool) $this->userMetadataModel->save($userId, [self::CACHE_KEY => $raw]);
+        $this->userMetadataModel->remove($userId, self::LEGACY_KEY);
+        return true;
+    }
+
+    /**
+     * @return array{fetched_at: int, key: string, almanac: array}|null
+     */
+    public function readAlmanac(int $userId): ?array
+    {
+        $row = $this->load($userId, 'almanac');
+        return $row !== null && Almanac::check($row['data'])
+            ? ['fetched_at' => $row['fetched_at'], 'key' => $row['key'], 'almanac' => $row['data']]
+            : null;
+    }
+
+    public function writeAlmanac(int $userId, array $almanac, int $fetchedAt, string $key): bool
+    {
+        return Almanac::check($almanac) && $this->put($userId, 'almanac', $fetchedAt, $key, $almanac);
+    }
+
+    public function clear(int $userId): void
+    {
+        $this->db->table(self::TABLE)->eq('user_id', $userId)->remove();
+        $this->userMetadataModel->remove($userId, self::LEGACY_KEY);
+    }
+
+    /**
+     * Upsert one raw row (validated input only; public for the size-boundary test). One statement per driver, so a
+     * racing writer replaces rather than duplicates.
+     */
+    public function store(int $userId, string $kind, int $fetchedAt, string $key, string $payload): bool
+    {
+        if (!in_array($kind, self::KINDS, true) || $fetchedAt < 0 || !self::validKey($key)
+            || strlen($payload) > self::MAX_PAYLOAD) {
+            return false;
+        }
+        $sql = match (DB_DRIVER) {
+            'mysql' => 'INSERT INTO '.self::TABLE.' (user_id, kind, cache_key, fetched_at, payload) VALUES (?, ?, ?, ?, ?)'
+                .' ON DUPLICATE KEY UPDATE cache_key = VALUES(cache_key), fetched_at = VALUES(fetched_at), payload = VALUES(payload)',
+            default => 'INSERT INTO '.self::TABLE.' (user_id, kind, cache_key, fetched_at, payload) VALUES (?, ?, ?, ?, ?)'
+                .' ON CONFLICT (user_id, kind) DO UPDATE SET cache_key = excluded.cache_key,'
+                .' fetched_at = excluded.fetched_at, payload = excluded.payload',
+        };
+        try {
+            return $this->db->execute($sql, [$userId, $kind, $key, $fetchedAt, $payload]) !== false;
+        } catch (\PicoDb\SQLException) {
+            return false;
+        }
     }
 
     public function failedAt(int $userId): int
@@ -140,5 +108,39 @@ class ForecastCache extends Base
     public function clearFailed(int $userId): void
     {
         $this->userMetadataModel->remove($userId, self::FAILED_KEY);
+    }
+
+    private function put(int $userId, string $kind, int $fetchedAt, string $key, array $data): bool
+    {
+        $payload = json_encode($data, self::JSON_FLAGS);
+        return is_string($payload) && $this->store($userId, $kind, $fetchedAt, $key, $payload);
+    }
+
+    /**
+     * @return array{fetched_at: int, key: string, data: array}|null
+     */
+    private function load(int $userId, string $kind): ?array
+    {
+        $row = $this->db->table(self::TABLE)->eq('user_id', $userId)->eq('kind', $kind)
+            ->columns('cache_key', 'fetched_at', 'payload')->findOne();
+        if (!is_array($row) || !is_string($row['payload']) || strlen($row['payload']) > self::MAX_PAYLOAD
+            || !is_string($row['cache_key']) || !self::validKey($row['cache_key'])
+            || !is_numeric($row['fetched_at']) || (int) $row['fetched_at'] < 0) {
+            return null;
+        }
+        try {
+            $data = json_decode($row['payload'], true, 8, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return null;
+        }
+        if (!is_array($data) || array_is_list($data)) {
+            return null;
+        }
+        return ['fetched_at' => (int) $row['fetched_at'], 'key' => $row['cache_key'], 'data' => $data];
+    }
+
+    private static function validKey(string $key): bool
+    {
+        return preg_match('/^[0-9a-f]{64}$/D', $key) === 1;
     }
 }

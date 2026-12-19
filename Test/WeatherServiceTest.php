@@ -1,5 +1,6 @@
 <?php
 require_once 'tests/units/Base.php';
+require_once __DIR__.'/WindowsillHarness.php';
 
 use KanboardTests\units\Base;
 use Kanboard\Model\SettingModel;
@@ -14,7 +15,7 @@ use Psr\Log\LoggerInterface;
 
 class WeatherServiceTest extends Base
 {
-    private const NOW = 1800000000;
+    public const NOW = 1800000000;
     private const BERLIN = ['name' => 'Berlin', 'admin1' => 'Land Berlin', 'country_code' => 'DE', 'lat' => 52.52, 'lon' => 13.41];
     private const PARIS = ['name' => 'Paris', 'admin1' => 'Île-de-France', 'country_code' => 'FR', 'lat' => 48.85, 'lon' => 2.35];
 
@@ -23,22 +24,22 @@ class WeatherServiceTest extends Base
     protected function setUp(): void
     {
         parent::setUp();
+        WindowsillHarness::loadSchema($this->container);
         (new Plugin($this->container))->initialize();
         $this->userId = (int) $this->container['userModel']->create(['username' => 'weather']);
     }
 
+    /** NOW is 2027-01-15 08:00 UTC, 09:00 in Berlin (UTC+1). */
     private static function forecast(float $temp = 10.5): array
     {
-        $day = fn (string $date) => ['date' => $date, 'code' => 3, 'max' => 12.5, 'min' => 4.0, 'pop' => 20];
-        return [
-            'utc_offset' => 3600,
-            'current' => ['temp' => $temp, 'feels' => 8.5, 'code' => 3, 'wind' => 11.2, 'is_day' => true],
-            'days' => [$day('2027-01-15'), $day('2027-01-16'), $day('2027-01-17')],
-        ];
+        $f = WindowsillHarness::forecast('2027-01-15', 9, 3600, $temp);
+        $f['aqi'] = null;
+        return $f;
     }
 
     /**
-     * Replace the client with a mock; $calls is how many forecast() calls are expected.
+     * Replace the client with a mock; $calls is how many forecast() calls are expected. Air quality and the
+     * archive fail unless a test sets them up (see extras()).
      */
     private function client(int $calls, ?array $result = null, bool $throws = false)
     {
@@ -49,9 +50,47 @@ class WeatherServiceTest extends Base
         } else {
             $method->willReturn($result ?? self::forecast());
         }
+        $client->method('airQuality')->willThrowException(new ProviderException('Air quality is malformed'));
+        $client->method('almanacDay')->willThrowException(new ProviderException('Almanac day is malformed'));
         $this->container['windowsillClient'] = $client;
         return $client;
     }
+
+    /**
+     * A client whose forecast, air quality and archive answer, recording the order of calls in $this->calls.
+     *
+     * @param array<string, ?array> $years date => result (null = failure)
+     */
+    private function extras(?array $aqi = ['scale' => 'eu', 'value' => 41, 'pm25' => 16.7], array $years = [], ?callable $tick = null): void
+    {
+        $this->calls = [];
+        $client = $this->createMock(OpenMeteoClient::class);
+        $client->method('forecast')->willReturnCallback(function () use ($tick) {
+            $this->calls[] = 'forecast';
+            $tick && $tick('forecast');
+            return self::forecast();
+        });
+        $client->method('airQuality')->willReturnCallback(function (float $lat, float $lon, string $units) use ($aqi, $tick) {
+            $this->calls[] = 'aqi';
+            $tick && $tick('aqi');
+            if ($aqi === null) {
+                throw new ProviderException('Air quality is malformed');
+            }
+            return $aqi;
+        });
+        $client->method('almanacDay')->willReturnCallback(function (float $lat, float $lon, string $date, string $units) use ($years, $tick) {
+            $this->calls[] = $date;
+            $tick && $tick($date);
+            $r = array_key_exists($date, $years) ? $years[$date] : ['max' => 3.5, 'min' => -2.0];
+            if ($r === null) {
+                throw new ProviderException('Almanac day is malformed');
+            }
+            return $r;
+        });
+        $this->container['windowsillClient'] = $client;
+    }
+
+    private array $calls = [];
 
     private function saveBerlin(): array
     {
@@ -83,6 +122,7 @@ class WeatherServiceTest extends Base
             $this->assertSame([
                 'state' => 'unset', 'location' => null, 'forecast' => null,
                 'fetched_at' => null, 'aged' => false, 'now' => self::NOW, 'retry_after' => 0,
+                'almanac' => null, 'art' => 'realistic',
             ], $vm);
         }
     }
@@ -312,10 +352,11 @@ class WeatherServiceTest extends Base
         $this->writeCache($this->saveBerlin(), self::NOW - 7200);
         $this->assertNotNull($this->container['windowsillThrottle']->claimRefresh($this->userId, self::NOW));
 
-        $vm = $this->service()->refresh($this->userId, self::NOW);
+        $vm = $this->service()->refresh($this->userId, self::NOW + 10);
         $this->assertSame('pending', $vm['state']);
-        $this->assertGreaterThanOrEqual(2, $vm['retry_after']);
-        $this->assertLessThanOrEqual(15, $vm['retry_after']);
+        $this->assertSame(15, $vm['retry_after'], 'the lease has 20 s left: wait the most');
+        $this->assertSame(5, $this->service()->refresh($this->userId, self::NOW + 25)['retry_after'], '5 s left');
+        $this->assertSame(2, $this->service()->refresh($this->userId, self::NOW + 29)['retry_after'], 'floor of 2 s');
         $this->assertEquals(self::forecast(), $vm['forecast'], 'the usable cached forecast stays on screen');
         $this->assertSame(self::NOW - 7200, $vm['fetched_at']);
     }
@@ -441,5 +482,249 @@ class WeatherServiceTest extends Base
         $this->assertSame('stale', $vm['state']);
         $this->assertSame(0, $this->container['windowsillCache']->failedAt($this->userId), 'not marked failed');
         $this->assertNotNull($this->container['windowsillThrottle']->claimRefresh($this->userId, self::NOW), 'lease released');
+    }
+
+    // --- 0.4.0: air quality, almanac, refresh coordination ---
+
+    public function testRefreshAddsAirQualityAndAlmanacInOrder(): void
+    {
+        $this->extras();
+        $location = $this->saveBerlin();
+        $vm = $this->service()->refresh($this->userId, self::NOW);
+
+        $this->assertSame(['forecast', 'aqi', '2026-01-15', '2017-01-15', '1977-01-15'], $this->calls, '100 years ago: no call');
+        $this->assertSame('fresh', $vm['state']);
+        $this->assertSame(['scale' => 'eu', 'value' => 41, 'pm25' => 16.7], $vm['forecast']['aqi']);
+        $this->assertSame('2027-01-15', $vm['almanac']['date']);
+        $this->assertSame(['ok', 'ok', 'ok', 'before_records'], array_column($vm['almanac']['years'], 'state'));
+        $this->assertSame('realistic', $vm['art']);
+
+        $cached = $this->service()->cached($this->userId, self::NOW + 60);
+        $this->assertSame($vm['forecast'], $cached['forecast']);
+        $this->assertSame($vm['almanac'], $cached['almanac']);
+        $this->assertSame(ForecastCache::keyFor($location), $this->container['windowsillCache']->readAlmanac($this->userId)['key']);
+    }
+
+    public function testAirQualityFailureKeepsTheForecastWithoutBackoff(): void
+    {
+        $this->extras(aqi: null);
+        $this->saveBerlin();
+        $vm = $this->service()->refresh($this->userId, self::NOW);
+        $this->assertSame('fresh', $vm['state']);
+        $this->assertNull($vm['forecast']['aqi']);
+        $this->assertSame(0, $this->container['windowsillCache']->failedAt($this->userId));
+        $this->assertNotNull($this->container['windowsillCache']->read($this->userId));
+    }
+
+    public function testForecastFailureFetchesNothingElse(): void
+    {
+        $client = $this->createMock(OpenMeteoClient::class);
+        $client->expects($this->once())->method('forecast')->willThrowException(new ProviderException('Forecast request failed'));
+        $client->expects($this->never())->method('airQuality');
+        $client->expects($this->never())->method('almanacDay');
+        $this->container['windowsillClient'] = $client;
+        $this->saveBerlin();
+        $this->assertSame('unavailable', $this->service()->refresh($this->userId, self::NOW)['state']);
+        $this->assertNull($this->container['windowsillCache']->readAlmanac($this->userId));
+    }
+
+    public function testAlmanacIsFetchedOncePerLocalDay(): void
+    {
+        $this->extras();
+        $this->saveBerlin();
+        $this->service()->refresh($this->userId, self::NOW);
+        $this->assertCount(5, $this->calls);
+
+        // 31 minutes later: the forecast is fetched again, the almanac is today's already.
+        $this->service()->refresh($this->userId, self::NOW + 1860);
+        $this->assertSame(['forecast', 'aqi', '2026-01-15', '2017-01-15', '1977-01-15', 'forecast', 'aqi'], $this->calls);
+    }
+
+    public function testAlmanacFromYesterdayIsHiddenAndRefetched(): void
+    {
+        $this->extras();
+        $location = $this->saveBerlin();
+        $old = WindowsillHarness::almanac('2027-01-14');
+        $this->assertTrue($this->container['windowsillCache']->writeAlmanac($this->userId, $old, self::NOW - 86400, ForecastCache::keyFor($location)));
+        // Fresh forecast, but the location's day has moved on: the old almanac is not shown.
+        $this->writeCache($location, self::NOW - 60);
+        $this->assertNull($this->service()->cached($this->userId, self::NOW)['almanac']);
+
+        $this->writeCache($location, self::NOW - 7200);
+        $vm = $this->service()->refresh($this->userId, self::NOW);
+        $this->assertSame('2027-01-15', $vm['almanac']['date']);
+    }
+
+    public function testAlmanacFollowsTheLocationsDateNotTheServers(): void
+    {
+        $this->extras();
+        $this->saveBerlin();
+        // 23:30 UTC on the 15th is 00:30 on the 16th in Berlin.
+        $now = gmmktime(23, 30, 0, 1, 15, 2027);
+        $vm = $this->service()->refresh($this->userId, $now);
+        $this->assertSame('2027-01-16', $vm['almanac']['date']);
+        $this->assertContains('2026-01-16', $this->calls);
+    }
+
+    public function testAlmanacFromAnotherLocationIsAMiss(): void
+    {
+        $this->extras();
+        $berlin = $this->saveBerlin();
+        $this->assertTrue($this->container['windowsillCache']->writeAlmanac($this->userId, WindowsillHarness::almanac('2027-01-15'), self::NOW, ForecastCache::keyFor($berlin)));
+        $paris = $this->container['windowsillLocation']->save($this->userId, self::PARIS);
+        $this->writeCache($paris, self::NOW - 60);
+        $this->assertNull($this->service()->cached($this->userId, self::NOW)['almanac']);
+    }
+
+    public function testMissingYearsAreRetriedAtTheNextForecastFetchKeepingGoodOnes(): void
+    {
+        $this->extras(years: ['2017-01-15' => null]);
+        $this->saveBerlin();
+        $vm = $this->service()->refresh($this->userId, self::NOW);
+        $this->assertSame(['ok', 'missing', 'ok', 'before_records'], array_column($vm['almanac']['years'], 'state'));
+        $this->assertSame(0, $this->container['windowsillCache']->failedAt($this->userId), 'no back-off for the almanac');
+
+        $this->extras();
+        $this->service()->refresh($this->userId, self::NOW + 1860);
+        $this->assertSame(['forecast', 'aqi', '2017-01-15'], $this->calls, 'only the missing year is asked again');
+        $this->assertSame(['ok', 'ok', 'ok', 'before_records'],
+            array_column($this->container['windowsillCache']->readAlmanac($this->userId)['almanac']['years'], 'state'));
+    }
+
+    public function testOptionalCallsStopAtTheFirstRefusedBudget(): void
+    {
+        $this->extras();
+        $this->saveBerlin();
+        // Room for exactly two calls today: the forecast and the air quality.
+        $this->assertTrue($this->container['db']->table(SettingModel::TABLE)->insert([
+            'option' => 'windowsill_budget_user_'.$this->userId.'_'.intdiv(self::NOW, 86400),
+            'value' => (string) (Budget::USER_DAY - 2), 'changed_by' => 0, 'changed_on' => 0,
+        ]));
+        $vm = $this->service()->refresh($this->userId, self::NOW);
+        $this->assertSame(['forecast', 'aqi'], $this->calls);
+        $this->assertSame(['missing', 'missing', 'missing', 'before_records'], array_column($vm['almanac']['years'], 'state'));
+        $this->assertSame((string) Budget::USER_DAY, $this->container['db']->table(SettingModel::TABLE)
+            ->eq('option', 'windowsill_budget_user_'.$this->userId.'_'.intdiv(self::NOW, 86400))->findOneColumn('value'));
+    }
+
+    public function testNoBudgetForAirQualityStopsTheAlmanacToo(): void
+    {
+        $this->extras();
+        $this->saveBerlin();
+        $this->assertTrue($this->container['db']->table(SettingModel::TABLE)->insert([
+            'option' => 'windowsill_budget_user_'.$this->userId.'_'.intdiv(self::NOW, 86400),
+            'value' => (string) (Budget::USER_DAY - 1), 'changed_by' => 0, 'changed_on' => 0,
+        ]));
+        $vm = $this->service()->refresh($this->userId, self::NOW);
+        $this->assertSame(['forecast'], $this->calls);
+        $this->assertNull($vm['forecast']['aqi']);
+        $this->assertSame('fresh', $vm['state']);
+    }
+
+    public function testEachCallIsChargedToItsOwnMinute(): void
+    {
+        // The refresh starts 2 s before a minute boundary and every call takes 1 s.
+        $now = (intdiv(self::NOW, 60) + 1) * 60 - 2;
+        $clock = 1000.0;
+        $this->container['windowsillClock'] = $this->container->protect(function () use (&$clock) { return $clock; });
+        $this->extras(tick: function () use (&$clock) { $clock += 1.0; });
+        $this->saveBerlin();
+        $this->service()->refresh($this->userId, $now);
+        $minute = fn (int $t) => (int) $this->container['db']->table(SettingModel::TABLE)
+            ->eq('option', 'windowsill_budget_global_m_'.intdiv($t, 60))->findOneColumn('value');
+        $this->assertSame(2, $minute($now), 'forecast and air quality in the first minute');
+        $this->assertSame(3, $minute($now + 60), 'three archive calls in the next');
+    }
+
+    public function testOptionalCallsStopAfterTheDeadline(): void
+    {
+        $clock = 1000.0;
+        $this->container['windowsillClock'] = $this->container->protect(function () use (&$clock) { return $clock; });
+        // The forecast takes 6 s, air quality 9 s: 15 s gone, no archive call may start.
+        $this->extras(tick: function (string $what) use (&$clock) { $clock += ['forecast' => 6.0, 'aqi' => 9.0][$what] ?? 1.0; });
+        $this->saveBerlin();
+        $vm = $this->service()->refresh($this->userId, self::NOW);
+        $this->assertSame(['forecast', 'aqi'], $this->calls);
+        $this->assertSame(['missing', 'missing', 'missing', 'before_records'], array_column($vm['almanac']['years'], 'state'));
+        $this->assertNotNull($vm['forecast']['aqi']);
+    }
+
+    public function testSlowForecastSkipsAirQuality(): void
+    {
+        $clock = 1000.0;
+        $this->container['windowsillClock'] = $this->container->protect(function () use (&$clock) { return $clock; });
+        $this->extras(tick: function () use (&$clock) { $clock += 15.0; });
+        $this->saveBerlin();
+        $vm = $this->service()->refresh($this->userId, self::NOW);
+        $this->assertSame(['forecast'], $this->calls);
+        $this->assertSame('fresh', $vm['state']);
+    }
+
+    public function testLeaseIsHeldUntilTheCacheIsWritten(): void
+    {
+        $this->extras();
+        $test = $this;
+        $userId = $this->userId;
+        $cache = $this->getMockBuilder(ForecastCache::class)->setConstructorArgs([$this->container])->onlyMethods(['writeAlmanac'])->getMock();
+        $cache->method('writeAlmanac')->willReturnCallback(function () use ($test, $userId) {
+            $test->assertNull($test->container()['windowsillThrottle']->claimRefresh($userId, WeatherServiceTest::NOW + 1), 'lease still held');
+            return true;
+        });
+        $this->container['windowsillCache'] = $cache;
+        $this->saveBerlin();
+        $this->service()->refresh($this->userId, self::NOW);
+        $this->assertNotNull($this->container['windowsillThrottle']->claimRefresh($this->userId, self::NOW + 1), 'released after');
+    }
+
+    public function container(): \Pimple\Container
+    {
+        return $this->container;
+    }
+
+    public function testLeaseIsReleasedWhenSomethingThrows(): void
+    {
+        $this->extras();
+        $cache = $this->getMockBuilder(ForecastCache::class)->setConstructorArgs([$this->container])->onlyMethods(['writeAlmanac'])->getMock();
+        $cache->method('writeAlmanac')->willThrowException(new \RuntimeException('boom'));
+        $this->container['windowsillCache'] = $cache;
+        $this->saveBerlin();
+        try {
+            $this->service()->refresh($this->userId, self::NOW);
+            $this->fail('no exception');
+        } catch (\RuntimeException) {
+        }
+        $this->assertNotNull($this->container['windowsillThrottle']->claimRefresh($this->userId, self::NOW + 1));
+    }
+
+    public function testUnstorableForecastSkipsTheAlmanac(): void
+    {
+        $this->extras();
+        $cache = $this->getMockBuilder(ForecastCache::class)->setConstructorArgs([$this->container])->onlyMethods(['write'])->getMock();
+        $cache->method('write')->willReturn(false);
+        $this->container['windowsillCache'] = $cache;
+        $this->saveBerlin();
+        $this->service()->refresh($this->userId, self::NOW);
+        $this->assertSame(['forecast', 'aqi'], $this->calls);
+    }
+
+    public function testArtComesFromTheUsersSetting(): void
+    {
+        $this->client(0);
+        $this->writeCache($this->saveBerlin(), self::NOW - 60);
+        $this->container['windowsillLocation']->setArt($this->userId, 'toon');
+        $this->assertSame('toon', $this->service()->cached($this->userId, self::NOW)['art']);
+        $this->container['windowsillLocation']->setArt($this->userId, 'none');
+        $this->assertSame('none', $this->service()->refresh($this->userId, self::NOW)['art']);
+    }
+
+    public function testCachedNeverCallsAnyProviderMethod(): void
+    {
+        $client = $this->createMock(OpenMeteoClient::class);
+        foreach (['forecast', 'airQuality', 'almanacDay', 'searchPlaces'] as $m) {
+            $client->expects($this->never())->method($m);
+        }
+        $this->container['windowsillClient'] = $client;
+        $this->writeCache($this->saveBerlin(), self::NOW - 7200);
+        $this->assertSame('pending', $this->service()->cached($this->userId, self::NOW)['state']);
     }
 }

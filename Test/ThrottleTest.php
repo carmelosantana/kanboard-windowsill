@@ -1,5 +1,6 @@
 <?php
 require_once 'tests/units/Base.php';
+require_once __DIR__.'/WindowsillHarness.php';
 
 use KanboardTests\units\Base;
 use Kanboard\Model\SettingModel;
@@ -15,6 +16,7 @@ class ThrottleTest extends Base
     protected function setUp(): void
     {
         parent::setUp();
+        WindowsillHarness::loadSchema($this->container);
         (new Plugin($this->container))->initialize();
         $this->userId = $this->user('throttled');
     }
@@ -194,5 +196,18 @@ class ThrottleTest extends Base
     {
         $this->assertFalse(method_exists(Throttle::class, 'allowSearch'));
         $this->assertFalse(defined(Throttle::class.'::SEARCH'));
+    }
+
+    public function testLeaseWaitSecondsCountsDownTheHeldLease(): void
+    {
+        $this->assertSame(0, $this->throttle()->leaseWaitSeconds($this->userId, self::NOW), 'no lease');
+        $this->assertNotNull($this->throttle()->claimRefresh($this->userId, self::NOW));
+        $this->assertSame(30, $this->throttle()->leaseWaitSeconds($this->userId, self::NOW));
+        $this->assertSame(12, $this->throttle()->leaseWaitSeconds($this->userId, self::NOW + 18));
+        $this->assertSame(0, $this->throttle()->leaseWaitSeconds($this->userId, self::NOW + 31), 'expired');
+        $this->plant(Throttle::LEASE, 'garbage');
+        $this->assertSame(0, $this->throttle()->leaseWaitSeconds($this->userId, self::NOW));
+        $this->plant(Throttle::LEASE, '9999999999');
+        $this->assertSame(0, $this->throttle()->leaseWaitSeconds($this->userId, self::NOW), 'far future is ignored');
     }
 }

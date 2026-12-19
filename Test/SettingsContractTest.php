@@ -1,6 +1,7 @@
 <?php
 
 require_once 'tests/units/Base.php';
+require_once __DIR__.'/WindowsillHarness.php';
 
 use Dom\Element;
 use Dom\HTMLDocument;
@@ -18,6 +19,7 @@ final class SettingsContractTest extends Base
     protected function setUp(): void
     {
         parent::setUp();
+        WindowsillHarness::loadSchema($this->container);
         (new Plugin($this->container))->initialize();
         $userId = $this->container['userModel']->create(['username' => 'alice']);
         $this->container['userSession']->initialize($this->container['userModel']->getById($userId));
@@ -33,18 +35,22 @@ final class SettingsContractTest extends Base
         $page = $this->page($html);
 
         $this->assertStringContainsString('Springfield, Missouri, US', $page->querySelector('[data-slot="settings-intro"]')->textContent);
-        $this->assertSame(['Location', 'Find a place', 'Remove location'], $this->sectionTitles($page));
+        $this->assertSame(['Location', 'Card', 'Find a place', 'Remove location'], $this->sectionTitles($page));
 
         $form = $page->querySelector('form[data-settings-form]');
         $this->assertPostForm($form, 'units');
         $this->assertField($form->querySelector('[data-slot="settings-section"]'), 'units', 'sm',
             'How the dashboard widget shows temperature and wind.');
         $this->assertNotNull($form->querySelector('select[name="units"] option[value="metric"][selected]'));
+        $card = $form->querySelectorAll('[data-slot="settings-section"]')->item(1);
+        $this->assertNotNull($card);
+        $this->assertField($card, 'art', 'sm', 'The pictures behind the dashboard card. None shows a plain card.');
+        $this->assertNotNull($form->querySelector('select[name="art"] option[value="realistic"][selected]'));
         $this->assertSame('All changes saved', trim($form->querySelector('[data-part="state"][role="status"]')->textContent));
         $this->assertSame('Discard', trim($form->querySelector('button[data-action="discard"]')->textContent));
         $this->assertSearch($page, '');
 
-        $remove = $page->querySelectorAll('[data-slot="settings-section"]')->item(2);
+        $remove = $page->querySelectorAll('[data-slot="settings-section"]')->item(3);
         $this->assertTrue($remove->hasAttribute('data-own-actions'));
         $this->assertFalse($remove->hasAttribute('data-tone'));
         $this->assertFalse($form->contains($remove));

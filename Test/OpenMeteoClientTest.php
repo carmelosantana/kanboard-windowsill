@@ -57,12 +57,14 @@ class OpenMeteoClientTest extends Base
         $expected = [
             'latitude' => '52.52',
             'longitude' => '13.41',
-            'current' => 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day',
-            'daily' => 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+            'current' => 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day,relative_humidity_2m,uv_index',
+            'hourly' => 'temperature_2m,weather_code,precipitation_probability,is_day',
+            'daily' => 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset',
             'temperature_unit' => 'fahrenheit',
             'wind_speed_unit' => 'mph',
             'timezone' => 'auto',
-            'forecast_days' => '3',
+            'forecast_days' => '7',
+            'forecast_hours' => '24',
         ];
 
         $this->transport(self::fixture('forecast.json'));
@@ -104,18 +106,160 @@ class OpenMeteoClientTest extends Base
         $f = (new OpenMeteoClient($this->container))->forecast(52.52, 13.41, 'us');
 
         $this->assertSame(3600, $f['utc_offset']);
-        $this->assertSame(['temp' => 36.0, 'feels' => 28.1, 'code' => 2, 'wind' => 9.3, 'is_day' => false], $f['current']);
-        $this->assertCount(3, $f['days']);
-        $this->assertSame(['date' => '2026-11-23', 'code' => 71, 'max' => 38.6, 'min' => 32.7, 'pop' => 30], $f['days'][0]);
-        $this->assertSame('2026-11-25', $f['days'][2]['date']);
+        $this->assertSame(['temp' => 38.7, 'feels' => 33.3, 'code' => 3, 'wind' => 4.7, 'is_day' => false, 'humidity' => 86, 'uv' => 0.0], $f['current']);
+        $this->assertCount(7, $f['days']);
+        $this->assertSame(['date' => '2026-12-19', 'code' => 61, 'max' => 45.0, 'min' => 37.6, 'pop' => 48, 'uv' => 0.9, 'sunrise' => '08:13', 'sunset' => '15:53'], $f['days'][0]);
+        $this->assertSame('2026-12-25', $f['days'][6]['date']);
+        $this->assertCount(24, $f['hours']);
+        $this->assertSame(['time' => '2026-12-19T05:00', 'temp' => 38.7, 'code' => 3, 'pop' => 5, 'is_day' => false], $f['hours'][0]);
+        $this->assertSame('2026-12-20T04:00', $f['hours'][23]['time']);
+        $this->assertNull($f['aqi']);
     }
 
-    public function testNullPrecipitationBecomesNull(): void
+    public function testNullPrecipitationAndUvBecomeNull(): void
     {
-        $this->transport(self::forecastWith(function (&$d) { $d['daily']['precipitation_probability_max'][1] = null; }));
+        $this->transport(self::forecastWith(function (&$d) {
+            $d['daily']['precipitation_probability_max'][1] = null;
+            $d['daily']['uv_index_max'][2] = null;
+            $d['hourly']['precipitation_probability'][4] = null;
+            $d['current']['relative_humidity_2m'] = null;
+            $d['current']['uv_index'] = null;
+        }));
         $f = (new OpenMeteoClient($this->container))->forecast(52.52, 13.41, 'us');
         $this->assertNull($f['days'][1]['pop']);
-        $this->assertSame(30, $f['days'][0]['pop']);
+        $this->assertNull($f['days'][2]['uv']);
+        $this->assertNull($f['hours'][4]['pop']);
+        $this->assertNull($f['current']['humidity']);
+        $this->assertNull($f['current']['uv']);
+        $this->assertSame(48, $f['days'][0]['pop']);
+    }
+
+    public function testSunTimesKeepOnlyTheirOwnDay(): void
+    {
+        $this->transport(self::forecastWith(function (&$d) {
+            $d['daily']['sunrise'][0] = null;
+            $d['daily']['sunset'][1] = '2026-12-21T15:54';
+            $d['daily']['sunset'][2] = 'garbage';
+        }));
+        $f = (new OpenMeteoClient($this->container))->forecast(52.52, 13.41, 'us');
+        $this->assertNull($f['days'][0]['sunrise']);
+        $this->assertNull($f['days'][1]['sunset'], 'a sun time on another date is not this day\'s');
+        $this->assertNull($f['days'][2]['sunset']);
+        $this->assertNotNull($f['days'][3]['sunset']);
+    }
+
+    public function testExtraRowsAreCutToTheShape(): void
+    {
+        $this->transport(self::forecastWith(function (&$d) {
+            foreach ($d['hourly'] as $column => $values) {
+                $d['hourly'][$column][] = $values[23];
+            }
+        }));
+        $f = (new OpenMeteoClient($this->container))->forecast(52.52, 13.41, 'us');
+        $this->assertCount(24, $f['hours']);
+    }
+
+    public function testAirQualityUsesTheUnitsScale(): void
+    {
+        $this->transport(self::fixture('air-quality.json'));
+        $aqi = (new OpenMeteoClient($this->container))->airQuality(52.52, 13.41, 'us');
+        $this->assertSame(['scale' => 'us', 'value' => 73, 'pm25' => 16.7], $aqi);
+        $this->assertSame([
+            'latitude' => '52.52', 'longitude' => '13.41', 'current' => 'us_aqi,european_aqi,pm2_5', 'timezone' => 'auto',
+        ], $this->query(OpenMeteoClient::AIR_QUALITY_URL));
+    }
+
+    public function testAirQualityEuropeanForMetric(): void
+    {
+        $this->transport(self::fixture('air-quality.json'));
+        $this->assertSame(['scale' => 'eu', 'value' => 41, 'pm25' => 16.7],
+            (new OpenMeteoClient($this->container))->airQuality(52.52, 13.41, 'metric'));
+    }
+
+    public static function airQualityFailures(): array
+    {
+        $with = function (callable $m) {
+            $d = json_decode(self::fixture('air-quality.json'), true);
+            $m($d);
+            return json_encode($d);
+        };
+        return [
+            'transport' => [new ProviderException('Provider request failed')],
+            'not json' => ['x'],
+            'current missing' => [$with(function (&$d) { unset($d['current']); })],
+            'value null' => [$with(function (&$d) { $d['current']['us_aqi'] = null; })],
+            'value string' => [$with(function (&$d) { $d['current']['us_aqi'] = '73'; })],
+            'value huge' => [$with(function (&$d) { $d['current']['us_aqi'] = 5000; })],
+            'pm25 negative' => [$with(function (&$d) { $d['current']['pm2_5'] = -1; })],
+        ];
+    }
+
+    /** @dataProvider airQualityFailures */
+    #[DataProvider('airQualityFailures')]
+    public function testAirQualityFailuresThrowAndLogOnce(string|\Throwable $result): void
+    {
+        $this->transport($result);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')->with('Windowsill: air quality request failed');
+        $this->container['logger'] = $logger;
+        $this->expectException(ProviderException::class);
+        (new OpenMeteoClient($this->container))->airQuality(52.52, 13.41, 'us');
+    }
+
+    public function testAlmanacDayAsksTheArchiveForOneDateInTheUserUnit(): void
+    {
+        $this->transport(self::fixture('archive.json'));
+        $day = (new OpenMeteoClient($this->container))->almanacDay(52.52, 13.41, '2016-12-18', 'us');
+        $this->assertSame(['max' => 38.6, 'min' => 34.1], $day);
+        $this->assertSame([
+            'latitude' => '52.52', 'longitude' => '13.41', 'start_date' => '2016-12-18', 'end_date' => '2016-12-18',
+            'daily' => 'temperature_2m_max,temperature_2m_min', 'temperature_unit' => 'fahrenheit', 'timezone' => 'auto',
+        ], $this->query(OpenMeteoClient::ARCHIVE_URL));
+    }
+
+    public function testAlmanacDayMetric(): void
+    {
+        $this->transport(self::fixture('archive.json'));
+        (new OpenMeteoClient($this->container))->almanacDay(52.52, 13.41, '2016-12-18', 'metric');
+        $this->assertSame('celsius', $this->query(OpenMeteoClient::ARCHIVE_URL)['temperature_unit']);
+    }
+
+    public static function almanacFailures(): array
+    {
+        $with = function (callable $m) {
+            $d = json_decode(self::fixture('archive.json'), true);
+            $m($d);
+            return json_encode($d);
+        };
+        return [
+            'transport' => [new ProviderException('Provider request failed')],
+            'not json' => ['x'],
+            'another date' => [$with(function (&$d) { $d['daily']['time'][0] = '2016-12-19'; })],
+            'two dates' => [$with(function (&$d) { $d['daily']['time'][] = '2016-12-19'; })],
+            'max null' => [$with(function (&$d) { $d['daily']['temperature_2m_max'][0] = null; })],
+            'min string' => [$with(function (&$d) { $d['daily']['temperature_2m_min'][0] = '3'; })],
+            'max huge' => [$with(function (&$d) { $d['daily']['temperature_2m_max'][0] = 900; })],
+            'daily missing' => [$with(function (&$d) { unset($d['daily']); })],
+        ];
+    }
+
+    /** @dataProvider almanacFailures */
+    #[DataProvider('almanacFailures')]
+    public function testAlmanacFailuresThrowAndLogOnce(string|\Throwable $result): void
+    {
+        $this->transport($result);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')->with('Windowsill: almanac request failed');
+        $this->container['logger'] = $logger;
+        $this->expectException(ProviderException::class);
+        (new OpenMeteoClient($this->container))->almanacDay(52.52, 13.41, '2016-12-18', 'us');
+    }
+
+    public function testAlmanacDayRefusesABadDateWithoutACall(): void
+    {
+        $this->transport('{}', false);
+        $this->expectException(\InvalidArgumentException::class);
+        (new OpenMeteoClient($this->container))->almanacDay(52.52, 13.41, '2016-02-30', 'us');
     }
 
     public static function forecastFailures(): array
@@ -131,14 +275,28 @@ class OpenMeteoClientTest extends Base
             'daily is a string' => [$with(function (&$d) { $d['daily'] = 'x'; })],
             'temperature is a string' => [$with(function (&$d) { $d['current']['temperature_2m'] = '36'; })],
             'temperature huge' => [$with(function (&$d) { $d['current']['temperature_2m'] = 1e200; })],
-            'two days' => [$with(function (&$d) { $d['daily']['time'] = ['2026-11-23', '2026-11-24']; })],
+            'six days' => [$with(function (&$d) {
+                foreach ($d['daily'] as $column => $values) {
+                    $d['daily'][$column] = array_slice($values, 0, 6);
+                }
+            })],
+            '23 hours' => [$with(function (&$d) {
+                foreach ($d['hourly'] as $column => $values) {
+                    $d['hourly'][$column] = array_slice($values, 0, 23);
+                }
+            })],
+            'ragged hourly arrays' => [$with(function (&$d) { array_pop($d['hourly']['is_day']); })],
+            'hourly missing' => [$with(function (&$d) { unset($d['hourly']); })],
+            'hourly time with minutes' => [$with(function (&$d) { $d['hourly']['time'][0] = '2026-12-19T05:30'; })],
+            'hourly is_day 2' => [$with(function (&$d) { $d['hourly']['is_day'][0] = 2; })],
+            'humidity 101' => [$with(function (&$d) { $d['current']['relative_humidity_2m'] = 101; })],
             'every daily column two long' => [$with(function (&$d) {
                 foreach ($d['daily'] as $column => $values) {
                     $d['daily'][$column] = array_slice($values, 0, 2);
                 }
             })],
             'ragged daily arrays' => [$with(function (&$d) { array_pop($d['daily']['temperature_2m_min']); })],
-            'date format' => [$with(function (&$d) { $d['daily']['time'][0] = '23/11/2026'; })],
+            'date format' => [$with(function (&$d) { $d['daily']['time'][0] = '19/12/2026'; })],
             'impossible date' => [$with(function (&$d) { $d['daily']['time'][0] = '2026-02-30'; })],
             'weather code string' => [$with(function (&$d) { $d['daily']['weather_code'][0] = 'x'; })],
             'is_day 2' => [$with(function (&$d) { $d['current']['is_day'] = 2; })],

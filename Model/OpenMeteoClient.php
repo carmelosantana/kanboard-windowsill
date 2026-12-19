@@ -12,6 +12,8 @@ class OpenMeteoClient
 {
     const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
     const GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+    const AIR_QUALITY_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
+    const ARCHIVE_URL = 'https://archive-api.open-meteo.com/v1/archive';
     const MAX_PLACES = 5;
     const MAX_NAME = 100;
 
@@ -29,12 +31,14 @@ class OpenMeteoClient
         $url = self::FORECAST_URL.'?'.self::query([
             'latitude' => number_format($lat, 2, '.', ''),
             'longitude' => number_format($lon, 2, '.', ''),
-            'current' => 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day',
-            'daily' => 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+            'current' => 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day,relative_humidity_2m,uv_index',
+            'hourly' => 'temperature_2m,weather_code,precipitation_probability,is_day',
+            'daily' => 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset',
             'temperature_unit' => $metric ? 'celsius' : 'fahrenheit',
             'wind_speed_unit' => $metric ? 'kmh' : 'mph',
             'timezone' => 'auto',
             'forecast_days' => ForecastShape::DAYS,
+            'forecast_hours' => ForecastShape::HOURS,
         ]);
 
         try {
@@ -45,6 +49,75 @@ class OpenMeteoClient
             return $forecast;
         } catch (ProviderException $e) {
             $this->container['logger']->warning('Windowsill: forecast request failed');
+            throw $e;
+        }
+    }
+
+    /**
+     * Current air quality on the units' scale: US AQI for 'us', European AQI for 'metric'.
+     *
+     * @return array{scale: string, value: int, pm25: ?float}
+     * @throws ProviderException
+     */
+    public function airQuality(float $lat, float $lon, string $units): array
+    {
+        $url = self::AIR_QUALITY_URL.'?'.self::query([
+            'latitude' => number_format($lat, 2, '.', ''),
+            'longitude' => number_format($lon, 2, '.', ''),
+            'current' => 'us_aqi,european_aqi,pm2_5',
+            'timezone' => 'auto',
+        ]);
+
+        try {
+            $current = $this->fetch($url)['current'] ?? null;
+            $scale = $units === 'metric' ? 'eu' : 'us';
+            $value = is_array($current) ? self::whole($current[$scale === 'eu' ? 'european_aqi' : 'us_aqi'] ?? null) : null;
+            $pm25 = is_array($current) ? self::number($current['pm2_5'] ?? null) : null;
+            $aqi = ['scale' => $scale, 'value' => $value, 'pm25' => $pm25];
+            if (!ForecastShape::intIn($value, 0, 1000) || !($pm25 === null || ForecastShape::floatIn($pm25, 0, 2000))) {
+                throw new ProviderException('Air quality is malformed');
+            }
+            return $aqi;
+        } catch (ProviderException $e) {
+            $this->container['logger']->warning('Windowsill: air quality request failed');
+            throw $e;
+        }
+    }
+
+    /**
+     * One day's high and low from the ERA5 archive, in the units' temperature scale.
+     *
+     * @return array{max: float, min: float}
+     * @throws \InvalidArgumentException for a date that is not YYYY-MM-DD
+     * @throws ProviderException
+     */
+    public function almanacDay(float $lat, float $lon, string $date, string $units): array
+    {
+        if (!ForecastShape::date($date)) {
+            throw new \InvalidArgumentException('Almanac date must be YYYY-MM-DD');
+        }
+        $url = self::ARCHIVE_URL.'?'.self::query([
+            'latitude' => number_format($lat, 2, '.', ''),
+            'longitude' => number_format($lon, 2, '.', ''),
+            'start_date' => $date,
+            'end_date' => $date,
+            'daily' => 'temperature_2m_max,temperature_2m_min',
+            'temperature_unit' => $units === 'metric' ? 'celsius' : 'fahrenheit',
+            'timezone' => 'auto',
+        ]);
+
+        try {
+            $daily = $this->fetch($url)['daily'] ?? null;
+            $max = self::number($daily['temperature_2m_max'][0] ?? null);
+            $min = self::number($daily['temperature_2m_min'][0] ?? null);
+            if (!is_array($daily) || ($daily['time'] ?? null) !== [$date]
+                || count($daily['temperature_2m_max'] ?? []) !== 1 || count($daily['temperature_2m_min'] ?? []) !== 1
+                || !ForecastShape::temp($max) || !ForecastShape::temp($min)) {
+                throw new ProviderException('Almanac day is malformed');
+            }
+            return ['max' => $max, 'min' => $min];
+        } catch (ProviderException $e) {
+            $this->container['logger']->warning('Windowsill: almanac request failed');
             throw $e;
         }
     }
@@ -113,33 +186,41 @@ class OpenMeteoClient
     private static function normaliseForecast(array $data): array
     {
         $current = $data['current'] ?? null;
-        $daily = $data['daily'] ?? null;
-        if (!is_array($current) || !is_array($daily) || !is_int($data['utc_offset_seconds'] ?? null)) {
+        if (!is_array($current) || !is_int($data['utc_offset_seconds'] ?? null)) {
             throw new ProviderException('Forecast is missing sections');
         }
-
-        $columns = ['time', 'weather_code', 'temperature_2m_max', 'temperature_2m_min', 'precipitation_probability_max'];
-        $length = null;
-        foreach ($columns as $column) {
-            $values = $daily[$column] ?? null;
-            if (!is_array($values) || !array_is_list($values) || ($length !== null && count($values) !== $length)) {
-                throw new ProviderException('Daily forecast is malformed');
-            }
-            $length = count($values);
-        }
-        if ($length < ForecastShape::DAYS) {
-            throw new ProviderException('Daily forecast is too short');
-        }
+        $daily = self::columns($data['daily'] ?? null, ['time', 'weather_code', 'temperature_2m_max', 'temperature_2m_min',
+            'precipitation_probability_max', 'uv_index_max', 'sunrise', 'sunset'], ForecastShape::DAYS);
+        $hourly = self::columns($data['hourly'] ?? null, ['time', 'temperature_2m', 'weather_code',
+            'precipitation_probability', 'is_day'], ForecastShape::HOURS);
 
         $days = [];
         for ($i = 0; $i < ForecastShape::DAYS; $i++) {
-            $pop = $daily['precipitation_probability_max'][$i];
+            $date = $daily['time'][$i];
             $days[] = [
-                'date' => $daily['time'][$i],
+                'date' => $date,
                 'code' => $daily['weather_code'][$i],
                 'max' => self::number($daily['temperature_2m_max'][$i]),
                 'min' => self::number($daily['temperature_2m_min'][$i]),
-                'pop' => $pop,
+                'pop' => $daily['precipitation_probability_max'][$i],
+                'uv' => self::number($daily['uv_index_max'][$i]),
+                'sunrise' => self::sunTime($daily['sunrise'][$i], $date),
+                'sunset' => self::sunTime($daily['sunset'][$i], $date),
+            ];
+        }
+
+        $hours = [];
+        for ($i = 0; $i < ForecastShape::HOURS; $i++) {
+            $isDay = $hourly['is_day'][$i];
+            if ($isDay !== 0 && $isDay !== 1) {
+                throw new ProviderException('Hourly is_day is malformed');
+            }
+            $hours[] = [
+                'time' => $hourly['time'][$i],
+                'temp' => self::number($hourly['temperature_2m'][$i]),
+                'code' => $hourly['weather_code'][$i],
+                'pop' => $hourly['precipitation_probability'][$i],
+                'is_day' => $isDay === 1,
             ];
         }
 
@@ -156,9 +237,55 @@ class OpenMeteoClient
                 'code' => $current['weather_code'] ?? null,
                 'wind' => self::number($current['wind_speed_10m'] ?? null),
                 'is_day' => $isDay === 1,
+                'humidity' => self::whole($current['relative_humidity_2m'] ?? null),
+                'uv' => self::number($current['uv_index'] ?? null),
             ],
+            'hours' => $hours,
             'days' => $days,
+            'aqi' => null,
         ];
+    }
+
+    /**
+     * Equal-length list columns, at least $rows long; extra rows are ignored.
+     */
+    private static function columns(mixed $section, array $names, int $rows): array
+    {
+        if (!is_array($section)) {
+            throw new ProviderException('Forecast is missing sections');
+        }
+        $length = null;
+        foreach ($names as $name) {
+            $values = $section[$name] ?? null;
+            if (!is_array($values) || !array_is_list($values) || ($length !== null && count($values) !== $length)) {
+                throw new ProviderException('Forecast columns are malformed');
+            }
+            $length = count($values);
+        }
+        if ($length < $rows) {
+            throw new ProviderException('Forecast is too short');
+        }
+        return $section;
+    }
+
+    /**
+     * `YYYY-MM-DDTHH:MM` on $date → `HH:MM`; anything else (another day, polar null) → null.
+     */
+    private static function sunTime(mixed $v, mixed $date): ?string
+    {
+        if (!is_string($v) || !is_string($date) || preg_match('/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/D', $v, $m) !== 1
+            || $m[1] !== $date || !ForecastShape::clock($m[2])) {
+            return null;
+        }
+        return $m[2];
+    }
+
+    /**
+     * A whole number that may arrive as `86` or `86.0`; anything else is left for ForecastShape to reject.
+     */
+    private static function whole(mixed $v): mixed
+    {
+        return is_float($v) && is_finite($v) && floor($v) === $v && abs($v) < 1e6 ? (int) $v : $v;
     }
 
     /**
