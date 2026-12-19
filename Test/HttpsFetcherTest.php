@@ -349,6 +349,96 @@ class HttpsFetcherTest extends Base
         }
     }
 
+    private function fixture(string $fixtureUrl): HttpsFetcher
+    {
+        if (self::$unavailable !== '') {
+            $this->markTestSkipped(self::$unavailable);
+        }
+        return new HttpsFetcher($this->container, $fixtureUrl);
+    }
+
+    public function testFixtureUrlSendsEachRequestThereWithTheHostInThePath(): void
+    {
+        $fetcher = $this->fixture('http://127.0.0.1:'.WindowsillLocalFetcher::$port);
+        file_put_contents(self::$hits, '');
+        // One URL per host, then the upper-case host and the explicit port, which land on the same paths.
+        foreach (self::allowedUrls() as [$url]) {
+            $this->assertSame('{"fixture":true}', $fetcher->get(str_replace('API.OPEN-METEO.COM/', 'API.OPEN-METEO.COM/v1/forecast', $url)), $url);
+        }
+        $this->assertSame([
+            '/api.open-meteo.com/v1/forecast',
+            '/geocoding-api.open-meteo.com/v1/search',
+            '/air-quality-api.open-meteo.com/v1/air-quality',
+            '/archive-api.open-meteo.com/v1/archive',
+            '/api.open-meteo.com/v1/forecast',
+            '/api.open-meteo.com/v1/forecast',
+        ], file(self::$hits, FILE_IGNORE_NEW_LINES));
+    }
+
+    public function testFixtureUrlStillRefusesEveryOtherUrl(): void
+    {
+        $fetcher = $this->fixture('http://127.0.0.1:'.WindowsillLocalFetcher::$port.'/');
+        file_put_contents(self::$hits, '');
+        foreach (self::rejectedUrls() as $name => [$url]) {
+            try {
+                $fetcher->get($url);
+                $this->fail("expected ProviderException for $name");
+            } catch (ProviderException $e) {
+                $this->assertSame('Provider URL is not allowed', $e->getMessage());
+            }
+        }
+        $this->assertSame('', file_get_contents(self::$hits));
+    }
+
+    public static function malformedFixtureUrls(): array
+    {
+        return [
+            'no scheme' => ['127.0.0.1:8790'],
+            'ftp' => ['ftp://127.0.0.1/'],
+            'credentials' => ['http://user:pass@127.0.0.1/'],
+            'a path' => ['http://127.0.0.1/v1'],
+            'a query' => ['http://127.0.0.1/?q=1'],
+            'a fragment' => ['http://127.0.0.1/#x'],
+            'newline' => ["http://127.0.0.1/\n"],
+            'no host' => ['http:///x'],
+        ];
+    }
+
+    /**
+     * @dataProvider malformedFixtureUrls
+     */
+    #[DataProvider('malformedFixtureUrls')]
+    public function testMalformedFixtureUrlFailsClosed(string $fixtureUrl): void
+    {
+        try {
+            (new HttpsFetcher($this->container, $fixtureUrl))->get('https://api.open-meteo.com/v1/forecast');
+            $this->fail('expected ProviderException');
+        } catch (ProviderException $e) {
+            $this->assertSame('Provider fixture URL is not valid', $e->getMessage());
+        }
+    }
+
+    public function testFixtureUrlComesOnlyFromTheProcessEnvironment(): void
+    {
+        $name = HttpsFetcher::FIXTURE_ENV;
+        try {
+            putenv($name);
+            $_SERVER[$name] = $_ENV[$name] = 'http://127.0.0.1:1/';
+            $this->assertNull(HttpsFetcher::fixtureUrlFromEnvironment());
+            putenv($name.'=');
+            $this->assertNull(HttpsFetcher::fixtureUrlFromEnvironment());
+            putenv($name.'=http://host.docker.internal:11998');
+            $this->assertSame('http://host.docker.internal:11998', HttpsFetcher::fixtureUrlFromEnvironment());
+
+            (new Plugin($this->container))->initialize();
+            $fixture = new \ReflectionProperty(HttpsFetcher::class, 'fixtureUrl');
+            $this->assertSame('http://host.docker.internal:11998', $fixture->getValue($this->container['windowsillHttp']));
+        } finally {
+            putenv($name);
+            unset($_SERVER[$name], $_ENV[$name]);
+        }
+    }
+
     public function testRegisteredTransportIsTheFetcher(): void
     {
         (new Plugin($this->container))->initialize();

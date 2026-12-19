@@ -16,6 +16,8 @@
   user metadata; the old metadata cache row is removed.
 - New JSON-RPC method `getMyWeather` and `mcp-tools.json` for agents: read-only, cache-only, no coordinates.
 - The fetcher also allows `air-quality-api.open-meteo.com` and `archive-api.open-meteo.com`.
+- Test stacks can send every Open-Meteo request to one local server with `WINDOWSILL_FIXTURE_URL`, read from
+  php-fpm's environment only. Unset, nothing changes. The directory screenshots use it so they need no internet.
 
 ## 0.3.2 — 2026-12-11
 

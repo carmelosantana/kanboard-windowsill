@@ -8,6 +8,10 @@ use Pimple\Container;
  * The plugin's only outbound transport: HTTPS GET to four fixed Open-Meteo hosts, never following a
  * redirect, bounded in time and size. Every failure is a ProviderException with a fixed message
  * (never the URL), and nothing is logged here: OpenMeteoClient owns the one fixed warning.
+ *
+ * Test stacks only: with a fixture URL, each allowed request goes to that one server instead, the Open-Meteo host
+ * kept as the first path segment (https://api.open-meteo.com/v1/forecast?x becomes <fixture>/api.open-meteo.com/v1/forecast?x).
+ * The URL is checked against the four hosts as before; nothing else is reachable through it.
  */
 class HttpsFetcher
 {
@@ -16,9 +20,20 @@ class HttpsFetcher
     const CONNECT_TIMEOUT = 3;
     const MAX_BYTES = 65536;
     const USER_AGENT = 'Kanboard-Windowsill';
+    const FIXTURE_ENV = 'WINDOWSILL_FIXTURE_URL';
 
-    public function __construct(Container $container)
+    public function __construct(Container $container, private ?string $fixtureUrl = null)
     {
+    }
+
+    /**
+     * WINDOWSILL_FIXTURE_URL from the process environment only (php-fpm passes it with an env[] line), never from a
+     * request or a setting, so only whoever runs the server can turn it on. Null when unset or empty.
+     */
+    public static function fixtureUrlFromEnvironment(): ?string
+    {
+        $value = getenv(self::FIXTURE_ENV, true);
+        return is_string($value) && $value !== '' ? $value : null;
     }
 
     /**
@@ -32,7 +47,30 @@ class HttpsFetcher
         if (!is_array($parts) || !$this->isAllowed($parts)) {
             throw new ProviderException('Provider URL is not allowed');
         }
-        return $this->transfer($url);
+        $fixture = $this->fixtureOrigin();
+        if ($fixture === null) {
+            return $this->transfer($url, $this->protocols());
+        }
+        $target = $fixture.'/'.strtolower($parts['host']).($parts['path'] ?? '/').(isset($parts['query']) ? '?'.$parts['query'] : '');
+        return $this->transfer($target, 'http,https');
+    }
+
+    /**
+     * The fixture's scheme, host and port, or null when off. Anything more than an origin fails closed.
+     */
+    private function fixtureOrigin(): ?string
+    {
+        if ($this->fixtureUrl === null || $this->fixtureUrl === '') {
+            return null;
+        }
+        $parts = preg_match('/[\x00-\x20\x7f\\\\]/', $this->fixtureUrl) ? false : parse_url($this->fixtureUrl);
+        $scheme = is_array($parts) ? strtolower($parts['scheme'] ?? '') : '';
+        if (!is_array($parts) || !in_array($scheme, ['http', 'https'], true) || empty($parts['host'])
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
+            || !in_array($parts['path'] ?? '/', ['', '/'], true)) {
+            throw new ProviderException('Provider fixture URL is not valid');
+        }
+        return $scheme.'://'.strtolower($parts['host']).(isset($parts['port']) ? ':'.$parts['port'] : '');
     }
 
     protected function isAllowed(array $parts): bool
@@ -56,9 +94,8 @@ class HttpsFetcher
         return self::TIMEOUT;
     }
 
-    private function transfer(string $url): string
+    private function transfer(string $url, string $protocols): string
     {
-        $protocols = $this->protocols();
         if (!function_exists('curl_init')) {
             throw new ProviderException('Provider transport is unavailable');
         }
