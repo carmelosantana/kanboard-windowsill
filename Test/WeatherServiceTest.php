@@ -696,15 +696,18 @@ class WeatherServiceTest extends Base
         $this->assertNotNull($this->container['windowsillThrottle']->claimRefresh($this->userId, self::NOW + 1));
     }
 
-    public function testUnstorableForecastSkipsTheAlmanac(): void
+    // The forecast and almanac are published together (review M6), so an unstorable forecast stores no almanac either.
+    public function testUnstorableForecastStoresNoAlmanacAndBacksOff(): void
     {
         $this->extras();
-        $cache = $this->getMockBuilder(ForecastCache::class)->setConstructorArgs([$this->container])->onlyMethods(['write'])->getMock();
+        $cache = $this->getMockBuilder(ForecastCache::class)->setConstructorArgs([$this->container])->onlyMethods(['write', 'writeAlmanac'])->getMock();
         $cache->method('write')->willReturn(false);
+        $cache->expects($this->never())->method('writeAlmanac');
         $this->container['windowsillCache'] = $cache;
         $this->saveBerlin();
-        $this->service()->refresh($this->userId, self::NOW);
-        $this->assertSame(['forecast', 'aqi'], $this->calls);
+        $vm = $this->service()->refresh($this->userId, self::NOW);
+        $this->assertSame('fresh', $vm['state'], 'what was fetched still shows once');
+        $this->assertSame(self::NOW, $this->container['windowsillCache']->failedAt($this->userId));
     }
 
     public function testArtComesFromTheUsersSetting(): void
@@ -726,5 +729,129 @@ class WeatherServiceTest extends Base
         $this->container['windowsillClient'] = $client;
         $this->writeCache($this->saveBerlin(), self::NOW - 7200);
         $this->assertSame('pending', $this->service()->cached($this->userId, self::NOW)['state']);
+    }
+
+    // Review M1: a location removed (or changed) while its refresh is still fetching leaves nothing behind.
+    public function testRemovalDuringARefreshLeavesNoWeatherBehind(): void
+    {
+        $this->extras(tick: function (string $what) {
+            if ($what === 'aqi') {
+                $this->container['windowsillLocation']->clear($this->userId);
+            }
+        });
+        $this->saveBerlin();
+
+        $this->service()->refresh($this->userId, self::NOW);
+
+        $this->assertNull($this->container['windowsillCache']->read($this->userId));
+        $this->assertNull($this->container['windowsillCache']->readAlmanac($this->userId));
+    }
+
+    public function testALocationChangedDuringARefreshKeepsNoStaleRows(): void
+    {
+        $this->extras(tick: function (string $what) {
+            if ($what === 'aqi') {
+                $this->container['windowsillLocation']->save($this->userId, self::PARIS);
+            }
+        });
+        $this->saveBerlin();
+
+        $this->service()->refresh($this->userId, self::NOW);
+
+        $this->assertNull($this->container['windowsillCache']->read($this->userId), 'Berlin weather is not kept for Paris');
+        $this->assertNull($this->container['windowsillCache']->readAlmanac($this->userId));
+    }
+
+    // Review M4: the lease is released even when the spacing re-check after the claim throws.
+    public function testLeaseIsReleasedWhenTheRecheckAfterTheClaimThrows(): void
+    {
+        $this->client(0);
+        $this->saveBerlin();
+        $this->container['windowsillThrottle'] = new class($this->container) extends Throttle {
+            private int $calls = 0;
+            public function fetchWaitSeconds(int $userId, int $now): int
+            {
+                if (++$this->calls === 2) {
+                    throw new \RuntimeException('database went away');
+                }
+                return parent::fetchWaitSeconds($userId, $now);
+            }
+        };
+
+        try {
+            $this->service()->refresh($this->userId, self::NOW);
+            $this->fail('no exception');
+        } catch (\RuntimeException) {
+        }
+        $this->assertSame('', (string) $this->container['db']->table(SettingModel::TABLE)
+            ->eq('option', Throttle::option($this->userId, Throttle::LEASE))->findOneColumn('value'), 'lease released');
+    }
+
+    // Review M5: the 15 s deadline counts from the start of the refresh, including the time to claim the lease.
+    public function testTheDeadlineCountsFromTheStartOfTheRefresh(): void
+    {
+        $clock = 1000.0;
+        $this->container['windowsillClock'] = $this->container->protect(function () use (&$clock) { return $clock; });
+        $slow = function () use (&$clock) { $clock += 10.0; }; // a slow database
+        $this->container['windowsillThrottle'] = new class($this->container, $slow) extends Throttle {
+            public function __construct(\Pimple\Container $c, private \Closure $slow) { parent::__construct($c); }
+            public function claimRefresh(int $userId, int $now): ?string
+            {
+                ($this->slow)();
+                return parent::claimRefresh($userId, $now);
+            }
+        };
+        $this->extras(tick: function () use (&$clock) { $clock += 6.0; });
+        $this->saveBerlin();
+
+        $this->service()->refresh($this->userId, self::NOW);
+
+        $this->assertSame(['forecast'], $this->calls, '16 s since the refresh began: no optional call');
+    }
+
+    // Review M5: a call is charged to the second it really starts in, not the request's second plus whole seconds.
+    public function testACallJustOverAMinuteBoundaryIsChargedToTheNextMinute(): void
+    {
+        $now = (intdiv(self::NOW, 60) + 1) * 60 - 1; // hh:mm:59
+        $clock = 2000.9;                              // 0.9 s into that second
+        $this->container['windowsillClock'] = $this->container->protect(function () use (&$clock) { return $clock; });
+        $this->extras(tick: function () use (&$clock) { $clock += 0.2; });
+        $this->saveBerlin();
+
+        $this->service()->refresh($this->userId, $now);
+
+        $minute = fn (int $t) => (int) $this->container['db']->table(SettingModel::TABLE)
+            ->eq('option', 'windowsill_budget_global_m_'.intdiv($t, 60))->findOneColumn('value');
+        $this->assertSame(1, $minute($now), 'only the forecast starts at :59.9');
+        $this->assertSame(4, $minute($now + 1), 'air quality and three archive calls start after :00');
+    }
+
+    // Review M6: nobody reads a new forecast before its almanac is ready.
+    public function testTheForecastIsPublishedOnlyWithItsAlmanac(): void
+    {
+        $seen = [];
+        $this->extras(tick: function (string $what) use (&$seen) {
+            if (preg_match('/^\d{4}-/', $what)) {
+                $seen[] = $this->container['windowsillCache']->read($this->userId);
+            }
+        });
+        $this->saveBerlin();
+
+        $vm = $this->service()->refresh($this->userId, self::NOW);
+
+        $this->assertSame([null, null, null], $seen, 'no forecast row while the archive calls run');
+        $this->assertNotNull($this->container['windowsillCache']->read($this->userId));
+        $this->assertSame('fresh', $vm['state']);
+    }
+
+    // Review L7: a refresh in flight wins over fetch spacing for retry_after.
+    public function testAnActiveLeaseSetsRetryAfterEvenWithinFetchSpacing(): void
+    {
+        $this->client(0);
+        $this->writeCache($this->saveBerlin(), self::NOW - 7200);
+        $this->assertNotNull($this->container['windowsillThrottle']->claimRefresh($this->userId, self::NOW));
+        $this->container['windowsillThrottle']->markFetch($this->userId, self::NOW);
+
+        $this->assertSame(15, $this->service()->refresh($this->userId, self::NOW + 10)['retry_after'], 'lease has 20 s left, spacing 5 s');
     }
 }

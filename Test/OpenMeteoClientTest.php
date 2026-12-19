@@ -210,10 +210,12 @@ class OpenMeteoClientTest extends Base
     {
         $this->transport(self::fixture('archive.json'));
         $day = (new OpenMeteoClient($this->container))->almanacDay(52.52, 13.41, '2016-12-18', 'us');
-        $this->assertSame(['max' => 38.6, 'min' => 34.1], $day);
+        $this->assertSame(['max' => 40.4, 'min' => 33.2], $day);
+        // models=era5 (review M3): the archive's default blends IFS, ERA5 and ERA5-Land; the almanac promises ERA5.
         $this->assertSame([
             'latitude' => '52.52', 'longitude' => '13.41', 'start_date' => '2016-12-18', 'end_date' => '2016-12-18',
             'daily' => 'temperature_2m_max,temperature_2m_min', 'temperature_unit' => 'fahrenheit', 'timezone' => 'auto',
+            'models' => 'era5',
         ], $this->query(OpenMeteoClient::ARCHIVE_URL));
     }
 
@@ -240,6 +242,12 @@ class OpenMeteoClientTest extends Base
             'min string' => [$with(function (&$d) { $d['daily']['temperature_2m_min'][0] = '3'; })],
             'max huge' => [$with(function (&$d) { $d['daily']['temperature_2m_max'][0] = 900; })],
             'daily missing' => [$with(function (&$d) { unset($d['daily']); })],
+            // Review M2: a column that is not a list must be a provider failure, never a TypeError.
+            'max a number' => [$with(function (&$d) { $d['daily']['temperature_2m_max'] = 12.0; })],
+            'min a string' => [$with(function (&$d) { $d['daily']['temperature_2m_min'] = 'cold'; })],
+            'time a string' => [$with(function (&$d) { $d['daily']['time'] = '2016-12-18'; })],
+            // Review L9: a high below its low.
+            'high below low' => [$with(function (&$d) { $d['daily']['temperature_2m_max'][0] = 20.0; })],
         ];
     }
 

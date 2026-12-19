@@ -95,6 +95,7 @@ class AlmanacTest extends Base
         $set('temp int', function (&$a) { $a['years'][0]['max'] = 39; });
         $set('years not list', function (&$a) { $a['years'] = array_combine(['a', 'b', 'c', 'd'], $a['years']); });
         $set('row extra key', function (&$a) { $a['years'][0]['note'] = 'x'; });
+        $set('high below low', function (&$a) { $a['years'][0]['max'] = 30.0; $a['years'][0]['min'] = 31.0; });
         return $rows;
     }
 
@@ -103,5 +104,14 @@ class AlmanacTest extends Base
     public function testInvalidAlmanacFails(array $a): void
     {
         $this->assertFalse(Almanac::check($a));
+    }
+
+    // Review L9: a result whose high is below its low is not a reading; that year stays missing.
+    public function testFromResultsTreatsAHighBelowItsLowAsMissing(): void
+    {
+        $a = Almanac::fromResults('2026-12-19', [1 => ['max' => 30.0, 'min' => 31.0], 10 => ['max' => 31.0, 'min' => 31.0]]);
+        $this->assertSame('missing', $a['years'][0]['state']);
+        $this->assertSame('ok', $a['years'][1]['state']);
+        $this->assertTrue(Almanac::check($a));
     }
 }

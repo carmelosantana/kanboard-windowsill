@@ -26,7 +26,7 @@ class ForecastShapeTest extends Base
 
     public function testBoundsAreInclusive(): void
     {
-        $f = self::valid();
+        $f = WindowsillHarness::forecast('2024-02-29', 0);
         $f['utc_offset'] = -50400;
         $f['current'] = ['temp' => -150.0, 'feels' => 150.0, 'code' => 99, 'wind' => 500.0, 'is_day' => true, 'humidity' => 100, 'uv' => 30.0];
         $f['days'][0] = ['date' => '2024-02-29', 'code' => 0, 'max' => 150.0, 'min' => -150.0, 'pop' => null, 'uv' => 0.0, 'sunrise' => '00:00', 'sunset' => '23:59'];
@@ -111,6 +111,14 @@ class ForecastShapeTest extends Base
         $set('current not array', function (&$f) { $f['current'] = 'x'; });
         $set('day not array', function (&$f) { $f['days'][0] = 'x'; });
         $set('hour not array', function (&$f) { $f['hours'][0] = 'x'; });
+        // Review L9: the hours and days must be a real calendar run, and a day's high not below its low.
+        $set('hours all the same', function (&$f) { foreach ($f['hours'] as $i => $h) { $f['hours'][$i]['time'] = $f['hours'][0]['time']; } });
+        $set('hours backwards', function (&$f) { [$f['hours'][0], $f['hours'][1]] = [$f['hours'][1], $f['hours'][0]]; });
+        $set('hour skipped by 3', function (&$f) { for ($i = 10; $i < 24; $i++) { $f['hours'][$i]['time'] = gmdate('Y-m-d\\TH:00', strtotime($f['hours'][$i]['time'].':00 UTC') + 2 * 3600); } });
+        $set('two clock changes', function (&$f) { $f['hours'][5]['time'] = $f['hours'][4]['time']; $f['hours'][15]['time'] = $f['hours'][14]['time']; });
+        $set('days all the same', function (&$f) { foreach ($f['days'] as $i => $d) { $f['days'][$i]['date'] = $f['days'][0]['date']; } });
+        $set('day skipped', function (&$f) { $f['days'][6]['date'] = gmdate('Y-m-d', strtotime($f['days'][6]['date'].' UTC') + 86400); });
+        $set('day high below low', function (&$f) { $f['days'][2]['max'] = 10.0; $f['days'][2]['min'] = 11.0; });
         return $rows;
     }
 
@@ -121,5 +129,29 @@ class ForecastShapeTest extends Base
     public function testInvalidFails(array $f): void
     {
         $this->assertFalse(ForecastShape::check($f));
+    }
+
+    // Local hours across a clock change: one hour repeated (autumn) or one skipped (spring) is a real calendar run.
+    public function testOneClockChangeInTheHoursIsValid(): void
+    {
+        $autumn = self::valid();
+        for ($i = 23; $i > 6; $i--) {
+            $autumn['hours'][$i]['time'] = $autumn['hours'][$i - 1]['time'];
+        }
+        $this->assertTrue(ForecastShape::check($autumn), 'one hour shown twice');
+
+        $spring = self::valid();
+        for ($i = 6; $i < 24; $i++) {
+            $spring['hours'][$i]['time'] = gmdate('Y-m-d\\TH:00', strtotime($spring['hours'][$i]['time'].':00 UTC') + 3600);
+        }
+        $this->assertTrue(ForecastShape::check($spring), 'one hour skipped');
+    }
+
+    public function testADayWithTheSameHighAndLowIsValid(): void
+    {
+        $f = self::valid();
+        $f['days'][2]['max'] = 12.0;
+        $f['days'][2]['min'] = 12.0;
+        $this->assertTrue(ForecastShape::check($f));
     }
 }

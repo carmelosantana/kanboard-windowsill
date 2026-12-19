@@ -111,8 +111,8 @@ if ($forecast !== null) {
                     <span class="windowsill-daylight" data-slot="progress">
                         <span class="windowsill-daylight-track" data-slot="progress-track"><span style="--pct: <?= $daylight ?>%"></span></span>
                         <span class="windowsill-daylight-labels" data-slot="progress-labels">
-                            <span><?= $icon('sunrise', 'windowsill-icon windowsill-icon-sm') ?><?= $this->text->e($todayRow['sunrise']) ?></span>
-                            <span><?= $this->text->e($todayRow['sunset']) ?><?= $icon('sunset', 'windowsill-icon windowsill-icon-sm') ?></span>
+                            <span><?= $icon('sunrise', 'windowsill-icon windowsill-icon-sm') ?><?= $this->text->e(H::clockLabel($todayRow['sunrise'], $units)) ?></span>
+                            <span><?= $this->text->e(H::clockLabel($todayRow['sunset'], $units)) ?><?= $icon('sunset', 'windowsill-icon windowsill-icon-sm') ?></span>
                         </span>
                     </span>
                 <?php else: ?>

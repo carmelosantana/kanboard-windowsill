@@ -58,6 +58,8 @@ class WeatherService extends Base
 
     private function resolve(int $userId, int $now, bool $fetch): array
     {
+        // The refresh's own start, for the optional-call deadline and the budget clock (spec R1).
+        $started = $this->clock();
         $art = $this->windowsillLocation->art($userId);
         $location = $this->windowsillLocation->get($userId);
         if ($location === null) {
@@ -89,36 +91,39 @@ class WeatherService extends Base
 
         $wait = $this->windowsillThrottle->fetchWaitSeconds($userId, $now);
         $lease = $wait > 0 ? null : $this->windowsillThrottle->claimRefresh($userId, $now);
-        if ($lease !== null) {
-            // Another request may have fetched and released between the check and the claim.
-            $wait = $this->windowsillThrottle->fetchWaitSeconds($userId, $now);
-            if ($wait > 0) {
-                $this->windowsillThrottle->releaseRefresh($userId, $lease);
-                $lease = null;
-            }
-        } elseif ($wait === 0) {
-            // Another refresh holds the lease: come back when it should be done.
-            $wait = $this->windowsillThrottle->leaseWaitSeconds($userId, $now);
-        }
         if ($lease === null) {
-            return self::pending($location, $entry, $age, $now, max(self::RETRY_MIN, min(self::RETRY_MAX, $wait)), $extra);
+            // Held back by fetch spacing or by another refresh: a refresh in flight wins, come back when it is done.
+            $wait = max($wait, $this->windowsillThrottle->leaseWaitSeconds($userId, $now));
+            return self::pending($location, $entry, $age, $now, self::retryAfter($wait), $extra);
         }
 
         try {
-            return $this->fetchAll($userId, $location, $key, $entry, $age, $now, $extra);
+            // Another request may have fetched and released between the check and the claim.
+            $wait = $this->windowsillThrottle->fetchWaitSeconds($userId, $now);
+            if ($wait > 0) {
+                return self::pending($location, $entry, $age, $now, self::retryAfter($wait), $extra);
+            }
+            return $this->fetchAll($userId, $location, $key, $entry, $age, $now, $extra, $started);
         } finally {
             $this->windowsillThrottle->releaseRefresh($userId, $lease);
         }
     }
 
-    /**
-     * Under the caller's lease: forecast, then the optional calls, then the cache writes.
-     */
-    private function fetchAll(int $userId, array $location, string $key, ?array $entry, ?int $age, int $now, array $extra): array
+    private static function retryAfter(int $wait): int
     {
-        $started = $this->clock();
-        // The time a call starts at, for its budget window: the request's time plus what has passed since.
-        $at = fn (): int => $now + (int) floor($this->clock() - $started);
+        return max(self::RETRY_MIN, min(self::RETRY_MAX, $wait));
+    }
+
+    /**
+     * Under the caller's lease: forecast, then the optional calls, then the cache writes. The forecast and its almanac
+     * are published together, so no reader sees a new forecast while its almanac is still being fetched.
+     */
+    private function fetchAll(int $userId, array $location, string $key, ?array $entry, ?int $age, int $now, array $extra, float $started): array
+    {
+        // The second a call starts in, for its budget window: $now is the second $started fell in, so add the
+        // fraction of it that had passed, then the time since.
+        $fraction = $started - floor($started);
+        $at = fn (): int => $now + (int) floor($fraction + $this->clock() - $started);
         $inTime = fn (): bool => $this->clock() - $started < self::OPTIONAL_CUTOFF;
 
         if (!$this->windowsillBudget->takeProviderCall($userId, $at())) {
@@ -144,17 +149,10 @@ class WeatherService extends Base
             }
         }
 
-        if (!$this->windowsillCache->write($userId, $forecast, $now, $key)) {
-            // Back off anyway, so a result we cannot store does not mean a fetch on every page load.
-            $this->windowsillCache->markFailed($userId, $now);
-            $this->logger->warning('Windowsill: could not store forecast');
-            return self::view('fresh', $location, $forecast, $now, $now, 0, ...$extra);
-        }
-        $this->windowsillCache->clearFailed($userId);
-
         $today = self::localDate($forecast, $now);
         $almanac = $this->almanacFor($userId, $key, $forecast, $now);
-        if ($almanac === null || Almanac::hasMissing($almanac)) {
+        $almanacChanged = $almanac === null || Almanac::hasMissing($almanac);
+        if ($almanacChanged) {
             $known = [];
             foreach ($almanac['years'] ?? [] as $row) {
                 if ($row['state'] === 'ok') {
@@ -176,7 +174,25 @@ class WeatherService extends Base
                 }
             }
             $almanac = Almanac::fromResults($today, $known);
+        }
+
+        if (!$this->windowsillCache->write($userId, $forecast, $now, $key)) {
+            // Back off anyway, so a result we cannot store does not mean a fetch on every page load.
+            $this->windowsillCache->markFailed($userId, $now);
+            $this->logger->warning('Windowsill: could not store forecast');
+            return self::view('fresh', $location, $forecast, $now, $now, 0, $almanac, $extra['art']);
+        }
+        $this->windowsillCache->clearFailed($userId);
+        if ($almanacChanged) {
             $this->windowsillCache->writeAlmanac($userId, $almanac, $now, $key);
+        }
+
+        // The location may have been removed or changed while we fetched. LocationStore removes the location before
+        // the cache, so either it sees our rows and deletes them, or we see its change here and delete them.
+        $still = $this->windowsillLocation->get($userId);
+        if ($still === null || ForecastCache::keyFor($still) !== $key) {
+            $this->windowsillCache->clear($userId);
+            return $this->resolve($userId, $now, false);
         }
 
         return self::view('fresh', $location, $forecast, $now, $now, 0, $almanac, $extra['art']);

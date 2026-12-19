@@ -77,5 +77,10 @@ class HarborTokensTest extends TestCase
         $this->assertStringContainsString('@media (prefers-reduced-transparency: reduce)', $css);
         $this->assertStringContainsString('@media (prefers-reduced-motion: reduce)', $css);
         $this->assertMatchesRegularExpression('~\.windowsill \[hidden\]\s*\{\s*display: none~', $css);
+
+        // Review L11: a browser without backdrop-filter gets a solid panel over the art, not a see-through one.
+        $this->assertSame(1, preg_match('~\n\.windowsill-has-art \.windowsill-glass \{([^}]*)\}~', $outsideSupports, $base));
+        $this->assertMatchesRegularExpression('~background: var\(--stage-dark-card, #[0-9a-f]{6}\);~', $base[1]);
+        $this->assertDoesNotMatchRegularExpression('~background:[^;]*transparent~', $base[1]);
     }
 }

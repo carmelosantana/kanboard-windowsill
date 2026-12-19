@@ -104,7 +104,7 @@ class WidgetTest extends Base
         $html = $this->render(self::vm('fresh'));
 
         $this->assertStringContainsString('<section class="windowsill" data-windowsill-state="fresh" data-windowsill-art="realistic"', $html);
-        foreach (['Berlin, Land Berlin, DE', '36°F', 'Partly cloudy', 'Feels like 28°', '9 mph', 'Today', 'Tue', 'Wed', self::ATTRIBUTION, 'href="'.$this->settingsHref().'"', '86%', 'Humidity', 'US AQI · Moderate', 'Daylight', '08:12', '15:54'] as $needle) {
+        foreach (['Berlin, Land Berlin, DE', '36°F', 'Partly cloudy', 'Feels like 28°', '9 mph', 'Today', 'Tue', 'Wed', self::ATTRIBUTION, 'href="'.$this->settingsHref().'"', '86%', 'Humidity', 'US AQI · Moderate', 'Daylight', '8:12 AM', '3:54 PM'] as $needle) {
             $this->assertStringContainsString($needle, $html);
         }
         $this->assertStringNotContainsString('data-windowsill-refresh', $html);
@@ -135,6 +135,8 @@ class WidgetTest extends Base
         $html = $this->render(self::vm('fresh', true, ['units' => 'metric']));
         $this->assertStringContainsString('>02:00<', $html);
         $this->assertStringNotContainsString(' AM<', $html);
+        $this->assertStringContainsString('08:12', $html, 'sunrise on the 24-hour clock');
+        $this->assertStringNotContainsString(' AM', $html);
     }
 
     public function testWeekBarsShareOneScale(): void

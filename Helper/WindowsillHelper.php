@@ -63,6 +63,16 @@ class WindowsillHelper extends Base
         return ($h % 12 === 0 ? 12 : $h % 12).' '.($h < 12 ? 'AM' : 'PM');
     }
 
+    /** `HH:MM` → "3:54 PM" (US units) or "15:54" (metric). */
+    public static function clockLabel(string $clock, string $units): string
+    {
+        if ($units === 'metric') {
+            return $clock;
+        }
+        $h = (int) substr($clock, 0, 2);
+        return ($h % 12 === 0 ? 12 : $h % 12).':'.substr($clock, 3, 2).' '.($h < 12 ? 'AM' : 'PM');
+    }
+
     /** The hours from the location's current hour on (a cached forecast's past hours dropped). */
     public static function visibleHours(array $hours, string $localNow): array
     {

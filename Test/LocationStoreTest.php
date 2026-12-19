@@ -317,6 +317,21 @@ class LocationStoreTest extends Base
         $this->store()->setUnits($bob, 'us');
     }
 
+    // Review L8: saving the settings form with the same units (say, to change only the art) keeps the back-off.
+    public function testSameUnitsKeepTheBackoff(): void
+    {
+        $id = $this->user('alice');
+        $meta = $this->container['userMetadataModel'];
+        $this->store()->save($id, self::springfield()); // US units for a US place
+
+        $meta->save($id, ['windowsill_failed_at' => '123']);
+        $this->store()->setUnits($id, 'us');
+        $this->assertSame('123', $meta->get($id, 'windowsill_failed_at'));
+
+        $this->store()->setUnits($id, 'metric');
+        $this->assertFalse($meta->exists($id, 'windowsill_failed_at'), 'a real change is fetched at once');
+    }
+
     public function testSetUnitsRejectsBadUnit(): void
     {
         $id = $this->user('alice');

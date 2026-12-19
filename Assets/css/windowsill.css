@@ -147,9 +147,10 @@
     background: var(--muted, color-mix(in srgb, currentColor 9%, transparent));
 }
 
+/* Solid by default: see-through glass only where the blur behind it is supported. */
 .windowsill-has-art .windowsill-glass {
     border-color: color-mix(in srgb, var(--stage-dark-foreground, #f6f2ec) 22%, transparent);
-    background: color-mix(in srgb, var(--stage-dark-card, #0f1c29) 62%, transparent);
+    background: var(--stage-dark-card, #0f1c29);
     box-shadow: var(--shadow-md, 0 4px 14px #0003);
 }
 

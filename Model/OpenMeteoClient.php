@@ -104,15 +104,21 @@ class OpenMeteoClient
             'daily' => 'temperature_2m_max,temperature_2m_min',
             'temperature_unit' => $units === 'metric' ? 'celsius' : 'fahrenheit',
             'timezone' => 'auto',
+            // The archive's default blends several models; the almanac is ERA5 from 1940 on.
+            'models' => 'era5',
         ]);
 
         try {
             $daily = $this->fetch($url)['daily'] ?? null;
-            $max = self::number($daily['temperature_2m_max'][0] ?? null);
-            $min = self::number($daily['temperature_2m_min'][0] ?? null);
-            if (!is_array($daily) || ($daily['time'] ?? null) !== [$date]
-                || count($daily['temperature_2m_max'] ?? []) !== 1 || count($daily['temperature_2m_min'] ?? []) !== 1
-                || !ForecastShape::temp($max) || !ForecastShape::temp($min)) {
+            $maxes = is_array($daily) ? ($daily['temperature_2m_max'] ?? null) : null;
+            $mins = is_array($daily) ? ($daily['temperature_2m_min'] ?? null) : null;
+            if (($daily['time'] ?? null) !== [$date] || !is_array($maxes) || !is_array($mins)
+                || !array_is_list($maxes) || !array_is_list($mins) || count($maxes) !== 1 || count($mins) !== 1) {
+                throw new ProviderException('Almanac day is malformed');
+            }
+            $max = self::number($maxes[0]);
+            $min = self::number($mins[0]);
+            if (!ForecastShape::temp($max) || !ForecastShape::temp($min) || $max < $min) {
                 throw new ProviderException('Almanac day is malformed');
             }
             return ['max' => $max, 'min' => $min];

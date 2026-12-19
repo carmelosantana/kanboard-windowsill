@@ -41,6 +41,9 @@ class ForecastShape
                 return false;
             }
         }
+        if (!self::hourRun(array_column($hours, 'time'))) {
+            return false;
+        }
 
         $days = $f['days'];
         if (!is_array($days) || !array_is_list($days) || count($days) !== self::DAYS) {
@@ -53,12 +56,37 @@ class ForecastShape
             if (!self::date($d['date']) || !self::code($d['code']) || !self::temp($d['max']) || !self::temp($d['min'])
                 || !self::pop($d['pop']) || !self::uv($d['uv'])
                 || !($d['sunrise'] === null || self::clock($d['sunrise']))
-                || !($d['sunset'] === null || self::clock($d['sunset']))) {
+                || !($d['sunset'] === null || self::clock($d['sunset'])) || $d['max'] < $d['min']) {
+                return false;
+            }
+        }
+        $dates = array_column($days, 'date');
+        for ($i = 1; $i < count($dates); $i++) {
+            if (strtotime($dates[$i].' 00:00 UTC') - strtotime($dates[$i - 1].' 00:00 UTC') !== 86400) {
                 return false;
             }
         }
 
         return $f['aqi'] === null || self::aqi($f['aqi']);
+    }
+
+    /**
+     * Local hours one after another. A clock change shows as one repeated hour (autumn) or one skipped hour (spring);
+     * more than one irregular step is not a real run.
+     */
+    private static function hourRun(array $times): bool
+    {
+        $irregular = 0;
+        for ($i = 1; $i < count($times); $i++) {
+            $step = strtotime($times[$i].':00 UTC') - strtotime($times[$i - 1].':00 UTC');
+            if ($step === 3600) {
+                continue;
+            }
+            if (($step !== 0 && $step !== 7200) || ++$irregular > 1) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static function aqi(mixed $a): bool

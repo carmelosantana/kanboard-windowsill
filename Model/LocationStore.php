@@ -92,8 +92,13 @@ class LocationStore extends Base
     public function setUnits(int $userId, string $units): void
     {
         self::checkUnits($units);
-        if ($this->get($userId) === null) {
+        $location = $this->get($userId);
+        if ($location === null) {
             throw new \InvalidArgumentException('No location is set.');
+        }
+        if ($location['units'] === $units) {
+            // Nothing changes, so nothing is fetched early: a back-off after a provider failure stands.
+            return;
         }
         $this->store($userId, ['windowsill_units' => $units]);
     }
@@ -122,10 +127,12 @@ class LocationStore extends Base
     /** Removes everything Windowsill keeps for the user: location, preferences and both cache rows. */
     public function clear(int $userId): void
     {
-        $this->windowsillCache->clear($userId);
+        // Location first, cache last: a refresh finishing meanwhile either sees the location gone and deletes its own
+        // rows, or wrote them before this delete (WeatherService::fetchAll).
         foreach (self::KEYS as $key) {
             $this->userMetadataModel->remove($userId, $key);
         }
+        $this->windowsillCache->clear($userId);
     }
 
     /**

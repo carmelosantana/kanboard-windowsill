@@ -46,7 +46,8 @@ class Almanac
         $years = [];
         foreach (self::dates($today) as $row) {
             $result = $results[$row['ago']] ?? null;
-            if (!is_array($result) || !ForecastShape::temp($result['max'] ?? null) || !ForecastShape::temp($result['min'] ?? null)) {
+            if (!is_array($result) || !ForecastShape::temp($result['max'] ?? null) || !ForecastShape::temp($result['min'] ?? null)
+                || $result['max'] < $result['min']) {
                 $result = null;
             }
             $state = $row['date'] === null ? 'before_records' : ($result === null ? 'missing' : 'ok');
@@ -85,7 +86,7 @@ class Almanac
             }
             $before = $expected[$i]['date'] === null;
             $ok = match ($row['state']) {
-                'ok' => !$before && ForecastShape::temp($row['max']) && ForecastShape::temp($row['min']),
+                'ok' => !$before && ForecastShape::temp($row['max']) && ForecastShape::temp($row['min']) && $row['max'] >= $row['min'],
                 'missing' => !$before && $row['max'] === null && $row['min'] === null,
                 'before_records' => $before && $row['max'] === null && $row['min'] === null,
                 default => false,

@@ -47,6 +47,22 @@ class WindowsillHelperTest extends Base
         ];
     }
 
+    public static function clocks(): array
+    {
+        return [
+            ['08:12', 'us', '8:12 AM'], ['15:54', 'us', '3:54 PM'], ['00:05', 'us', '12:05 AM'], ['12:00', 'us', '12:00 PM'],
+            ['08:12', 'metric', '08:12'], ['15:54', 'metric', '15:54'],
+        ];
+    }
+
+    // Review L10: sunrise and sunset follow the units' clock too (F8).
+    /** @dataProvider clocks */
+    #[DataProvider('clocks')]
+    public function testClockLabel(string $clock, string $units, string $label): void
+    {
+        $this->assertSame($label, H::clockLabel($clock, $units));
+    }
+
     /** @dataProvider hours */
     #[DataProvider('hours')]
     public function testHourLabel(string $time, string $units, string $label): void
