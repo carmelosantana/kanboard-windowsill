@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="umbrella-red" cx=".29" cy=".24" r=".8">
+      <stop stop-color="#ffa95b"/>
+      <stop offset=".45" stop-color="#ff6050"/>
+      <stop offset="1" stop-color="#d42356"/>
+    </radialGradient>
+    <linearGradient id="umbrella-ice" x2=".16" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".5" stop-color="#cdf6ff"/>
+      <stop offset="1" stop-color="#74cafe"/>
+    </linearGradient>
+    <linearGradient id="umbrella-water" x1=".23" y1=".1" x2=".6" y2="1">
+      <stop stop-color="#80f4ff"/>
+      <stop offset=".48" stop-color="#2fc6ff"/>
+      <stop offset="1" stop-color="#2372f0"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#1d2340" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="none" stroke-width="8" d="M32 7V49C32 60 47 60 47 50"/>
+    <path fill="none" stroke="url(#umbrella-ice)" stroke-width="3.3" d="M32 7V49C32 60 47 60 47 50"/>
+    <path fill="url(#umbrella-water)" d="M4 36C5 1 59 1 60 36Q60 39 58 37Q51 30 42 38Q32 30 22 38Q13 30 6 37Q4 39 4 36Z"/>
+    <path fill="url(#umbrella-red)" d="M32 10Q20 16 22 38Q32 30 42 38Q44 16 32 10Z"/>
+    <path fill="none" stroke="white" stroke-width="3.6" d="M10 28Q13 20 20 17M28 24Q29 19 32 17"/>
+    <path fill="none" stroke="#98fbff" d="M47 28Q51 27 54 29"/>
+  </g>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="freezing-drizzle-cloud" x1=".36" y1="0" x2=".56" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".46" stop-color="#ebf8ff"/>
+      <stop offset=".81" stop-color="#b9d9fa"/>
+      <stop offset="1" stop-color="#83a9ed"/>
+    </linearGradient>
+    <linearGradient id="freezing-drizzle-ice" x2=".16" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".5" stop-color="#cdf6ff"/>
+      <stop offset="1" stop-color="#74cafe"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#1d2340" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="url(#freezing-drizzle-cloud)" d="M16 39C1 39 0 19 14 17C18 0 43 1 46 19C63 17 65 39 49 39Z"/>
+    <path stroke="none" fill="#4264b3" fill-opacity=".34" d="M6 28Q10 36 20 33Q31 38 41 32Q55 36 59 26Q60 37 49 37.6H16Q7 37 6 28Z"/>
+    <path stroke="#fff" fill="none" stroke-width="3.7" d="M20 18Q23 10 32 11M10 27Q10 23 15 22"/>
+    <path stroke="#fff" opacity=".64" stroke-width="2.5" fill="none" d="M48 24Q52 23 54 26"/>
+    <path d="M19 45 17 49M32 45 30 49M23 55 21 59" stroke-width="6"/>
+    <path d="M19 45 17 49M32 45 30 49M23 55 21 59" stroke="#56d8ff" stroke-width="2.3"/>
+    <g transform="translate(46 51) scale(.94)" stroke-width="2.6">
+      <path stroke-width="5.5" d="M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5"/>
+      <path stroke="url(#freezing-drizzle-ice)" stroke-width="2.5" d="M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5"/>
+      <circle r="2" fill="white" stroke="none"/>
+    </g>
+  </g>
+</svg>

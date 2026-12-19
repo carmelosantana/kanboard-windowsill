@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="clear-day-sun" cx=".32" cy=".23" r=".77">
+      <stop stop-color="#fffba2"/>
+      <stop offset=".55" stop-color="#ffda26"/>
+      <stop offset="1" stop-color="#ff8616"/>
+    </radialGradient>
+    <linearGradient id="clear-day-gold" x2="0" y2="1">
+      <stop stop-color="#ffed47"/>
+      <stop offset="1" stop-color="#ff921b"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#1d2340" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="url(#clear-day-gold)" d="M28 10 30 5Q32 2 34 5L36 10Q36 12 34 12H30Q28 12 28 10Z
+      M45 14 50 11Q54 10 53 14L50 19Q49 20 47 18L46 17Q44 15 45 14Z
+      M54 28 59 30Q62 32 59 34L54 36Q52 36 52 34V30Q52 28 54 28Z
+      M50 45 53 50Q54 54 50 53L45 50Q44 49 46 47L47 46Q49 44 50 45Z
+      M36 54 34 59Q32 62 30 59L28 54Q28 52 30 52H34Q36 52 36 54Z
+      M19 50 14 53Q10 54 11 50L14 45Q15 44 17 46L18 47Q20 49 19 50Z
+      M10 36 5 34Q2 32 5 30L10 28Q12 28 12 30V34Q12 36 10 36Z
+      M14 19 11 14Q10 10 14 11L19 14Q20 15 18 17L17 18Q15 20 14 19Z"/>
+    <circle cx="32" cy="32" r="16.4" fill="url(#clear-day-sun)"/>
+    <path stroke="none" fill="#ff7c12" fill-opacity=".6" d="M18 37Q36 51 47 29C50 47 26 55 18 37Z"/>
+    <path stroke="#fff" stroke-width="3.6" fill="none" d="M21 30Q22 23 29 21"/>
+    <circle stroke="none" fill="#fff" cx="34" cy="21" r="1.6"/>
+  </g>
+</svg>

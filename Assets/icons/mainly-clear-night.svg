@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="mainly-clear-night-moon" cx=".31" cy=".26" r=".76">
+      <stop stop-color="#fffedf"/>
+      <stop offset=".52" stop-color="#ffe785"/>
+      <stop offset="1" stop-color="#ffac32"/>
+    </radialGradient>
+    <linearGradient id="mainly-clear-night-cloud" x1=".36" y1="0" x2=".56" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".46" stop-color="#ebf8ff"/>
+      <stop offset=".81" stop-color="#b9d9fa"/>
+      <stop offset="1" stop-color="#83a9ed"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#1d2340" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(0 1) scale(.91)" stroke-width="2.8">
+      <path fill="url(#mainly-clear-night-moon)" d="M29 6C15 6 4 18 4 32A27 27 0 0 0 56 42Q57 38 53 39C33 43 20 24 31 10Q34 6 29 6Z"/>
+      <path stroke="none" fill="#f38d29" fill-opacity=".54" d="M6 30C10 52 40 58 54 40C45 67 5 60 6 30Z"/>
+      <path stroke="#fff" stroke-width="4.5" fill="none" d="M11 28Q12 19 21 14"/>
+      <circle cx="11" cy="35" r="2" fill="#fff" stroke="none"/>
+      <path stroke="none" fill="#ef9e35" d="M18 39a4 4 0 1 0 8 0 4 4 0 1 0-8 0M28 46a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/>
+      <path fill="url(#mainly-clear-night-moon)" stroke-width="2.2" d="M45 4Q47 13 54 14Q47 16 45 24Q43 16 36 14Q43 13 45 4ZM56 23Q57 28 61 29Q57 30 56 35Q55 30 51 29Q55 28 56 23Z"/>
+    </g>
+    <g transform="translate(23 32) scale(.63)" stroke-width="4">
+      <path fill="url(#mainly-clear-night-cloud)" d="M16 39C1 39 0 19 14 17C18 0 43 1 46 19C63 17 65 39 49 39Z"/>
+      <path stroke="none" fill="#4264b3" fill-opacity=".34" d="M6 28Q10 36 20 33Q31 38 41 32Q55 36 59 26Q60 37 49 37.6H16Q7 37 6 28Z"/>
+      <path stroke="#fff" fill="none" stroke-width="3.7" d="M20 18Q23 10 32 11M10 27Q10 23 15 22"/>
+      <path stroke="#fff" opacity=".64" stroke-width="2.5" fill="none" d="M48 24Q52 23 54 26"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="aqi-leaf" cx=".32" cy=".24" r=".8">
+      <stop stop-color="#edff80"/>
+      <stop offset=".44" stop-color="#88e745"/>
+      <stop offset="1" stop-color="#0cad71"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#1d2340" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="url(#aqi-leaf)" d="M13 49C1 28 14 15 33 12Q47 10 54 4Q57 2 57 6C63 41 43 62 19 53Z"/>
+    <path stroke="none" fill="#078765" opacity=".54" d="M19 51Q49 44 56 10C58 43 39 58 19 51Z"/>
+    <path fill="none" stroke="white" stroke-width="4.7" d="M16 32Q18 22 32 19"/>
+    <circle cx="39" cy="17" r="2" fill="white" stroke="none"/>
+    <path fill="#4ccd53" d="M6 56Q24 42 46 23Q36 39 10 60Q5 62 6 56Z"/>
+    <path fill="none" d="M26 40 27 30M34 35 43 34"/>
+  </g>
+</svg>

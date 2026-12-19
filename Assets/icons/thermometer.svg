@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="thermometer-ice" x2=".16" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".5" stop-color="#cdf6ff"/>
+      <stop offset="1" stop-color="#74cafe"/>
+    </linearGradient>
+    <radialGradient id="thermometer-red" cx=".29" cy=".24" r=".8">
+      <stop stop-color="#ffa95b"/>
+      <stop offset=".45" stop-color="#ff6050"/>
+      <stop offset="1" stop-color="#d42356"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#1d2340" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="url(#thermometer-ice)" d="M18 34V14A10 10 0 0 1 38 14V34A15 15 0 1 1 18 34Z"/>
+    <path fill="url(#thermometer-red)" stroke-width="2.1" d="M24 38V23A4 4 0 0 1 32 23V38A9 9 0 1 1 24 38Z"/>
+    <path fill="none" stroke="white" stroke-width="3.3" d="M21 23V14Q21 8 28 7M23 45Q23 43 26 42"/>
+    <path stroke-width="5.8" d="M44 11H51M44 21H48M44 31H51"/>
+    <path stroke="#68d6ff" stroke-width="2" d="M44 11H51M44 21H48M44 31H51"/>
+  </g>
+</svg>

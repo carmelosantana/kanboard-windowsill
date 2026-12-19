@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="snow-heavy-storm" x1=".34" y1="0" x2=".57" y2="1">
+      <stop stop-color="#b0cbee"/>
+      <stop offset=".48" stop-color="#7488b9"/>
+      <stop offset="1" stop-color="#3a4577"/>
+    </linearGradient>
+    <linearGradient id="snow-heavy-ice" x2=".16" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".5" stop-color="#cdf6ff"/>
+      <stop offset="1" stop-color="#74cafe"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#1d2340" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(0 -.5) scale(1 .88)" stroke-width="2.7">
+      <path fill="url(#snow-heavy-storm)" d="M16 39C1 39 0 19 14 17C18 0 43 1 46 19C63 17 65 39 49 39Z"/>
+      <path stroke="none" fill="#181f4e" fill-opacity=".34" d="M6 28Q10 36 20 33Q31 38 41 32Q55 36 59 26Q60 37 49 37.6H16Q7 37 6 28Z"/>
+      <path stroke="#fff" fill="none" stroke-width="3.7" opacity=".64" d="M20 18Q23 10 32 11M10 27Q10 23 15 22"/>
+      <path stroke="#fff" opacity=".64" stroke-width="2.5" fill="none" d="M48 24Q52 23 54 26"/>
+    </g>
+    <g transform="translate(9 44) scale(.69)" stroke-width="2.6">
+      <path stroke-width="5.5" d="M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5"/>
+      <path stroke="url(#snow-heavy-ice)" stroke-width="2.5" d="M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5"/>
+      <circle r="2" fill="white" stroke="none"/>
+    </g>
+    <g transform="translate(21 54) scale(.69)" stroke-width="2.6">
+      <path stroke-width="5.5" d="M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5"/>
+      <path stroke="url(#snow-heavy-ice)" stroke-width="2.5" d="M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5"/>
+      <circle r="2" fill="white" stroke="none"/>
+    </g>
+    <g transform="translate(32 44) scale(.69)" stroke-width="2.6">
+      <path stroke-width="5.5" d="M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5"/>
+      <path stroke="url(#snow-heavy-ice)" stroke-width="2.5" d="M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5"/>
+      <circle r="2" fill="white" stroke="none"/>
+    </g>
+    <g transform="translate(43 54) scale(.69)" stroke-width="2.6">
+      <path stroke-width="5.5" d="M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5"/>
+      <path stroke="url(#snow-heavy-ice)" stroke-width="2.5" d="M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5"/>
+      <circle r="2" fill="white" stroke="none"/>
+    </g>
+    <g transform="translate(55 44) scale(.69)" stroke-width="2.6">
+      <path stroke-width="5.5" d="M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5"/>
+      <path stroke="url(#snow-heavy-ice)" stroke-width="2.5" d="M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5"/>
+      <circle r="2" fill="white" stroke="none"/>
+    </g>
+  </g>
+</svg>

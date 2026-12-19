@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="fog-grey" x1=".34" y1="0" x2=".57" y2="1">
+      <stop stop-color="#f3f8ff"/>
+      <stop offset=".42" stop-color="#b9cce2"/>
+      <stop offset="1" stop-color="#627aa6"/>
+    </linearGradient>
+    <linearGradient id="fog-ice" x2=".16" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".5" stop-color="#cdf6ff"/>
+      <stop offset="1" stop-color="#74cafe"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#1d2340" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(0 -1) scale(1 .94)" stroke-width="2.6">
+      <path fill="url(#fog-grey)" d="M16 39C1 39 0 19 14 17C18 0 43 1 46 19C63 17 65 39 49 39Z"/>
+      <path stroke="none" fill="#384870" fill-opacity=".34" d="M6 28Q10 36 20 33Q31 38 41 32Q55 36 59 26Q60 37 49 37.6H16Q7 37 6 28Z"/>
+      <path stroke="#fff" fill="none" stroke-width="3.7" opacity=".64" d="M20 18Q23 10 32 11M10 27Q10 23 15 22"/>
+      <path stroke="#fff" opacity=".64" stroke-width="2.5" fill="none" d="M48 24Q52 23 54 26"/>
+    </g>
+    <path d="M9 43H46M55 43H56M18 51H53M6 59H11M20 59H44" stroke-width="6.4"/>
+    <path d="M9 43H46M55 43H56M18 51H53M6 59H11M20 59H44" stroke="url(#fog-ice)" stroke-width="2.6"/>
+  </g>
+</svg>

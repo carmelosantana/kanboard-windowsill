@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="thunder-storm" x1=".34" y1="0" x2=".57" y2="1">
+      <stop stop-color="#b0cbee"/>
+      <stop offset=".48" stop-color="#7488b9"/>
+      <stop offset="1" stop-color="#3a4577"/>
+    </linearGradient>
+    <linearGradient id="thunder-bolt" x1=".53" y1=".24" x2=".69" y2="1">
+      <stop stop-color="#fff65a"/>
+      <stop offset=".57" stop-color="#ffbd0e"/>
+      <stop offset="1" stop-color="#ff8616"/>
+    </linearGradient>
+    <linearGradient id="thunder-water" x1=".23" y1=".1" x2=".6" y2="1">
+      <stop stop-color="#80f4ff"/>
+      <stop offset=".48" stop-color="#2fc6ff"/>
+      <stop offset="1" stop-color="#2372f0"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#1d2340" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="url(#thunder-storm)" d="M16 39C1 39 0 19 14 17C18 0 43 1 46 19C63 17 65 39 49 39Z"/>
+    <path stroke="none" fill="#181f4e" fill-opacity=".34" d="M6 28Q10 36 20 33Q31 38 41 32Q55 36 59 26Q60 37 49 37.6H16Q7 37 6 28Z"/>
+    <path stroke="#fff" fill="none" stroke-width="3.7" opacity=".64" d="M20 18Q23 10 32 11M10 27Q10 23 15 22"/>
+    <path stroke="#fff" opacity=".64" stroke-width="2.5" fill="none" d="M48 24Q52 23 54 26"/>
+    <path fill="url(#thunder-bolt)" d="M31 28H44L36 41H44L23 60L28 46H21Z"/>
+    <path d="M32 32 27 41" stroke="white" stroke-width="2.6"/>
+    <g transform="translate(10 43) scale(.9)" stroke-width="2.3">
+      <path fill="url(#thunder-water)" d="M6 1Q7-1 8 1C9 6 11 11 7 14C3 17-2 13 0 9Q1 6 6 1Z"/>
+      <path stroke="white" stroke-width="1.8" d="M3 10 5 7"/>
+    </g>
+    <g transform="translate(45 43) scale(.9)" stroke-width="2.3">
+      <path fill="url(#thunder-water)" d="M6 1Q7-1 8 1C9 6 11 11 7 14C3 17-2 13 0 9Q1 6 6 1Z"/>
+      <path stroke="white" stroke-width="1.8" d="M3 10 5 7"/>
+    </g>
+  </g>
+</svg>

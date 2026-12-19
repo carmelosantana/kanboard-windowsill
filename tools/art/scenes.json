@@ -1,0 +1,175 @@
+{
+ "model": "z_image_turbo_bf16.safetensors",
+ "width": 1536,
+ "height": 640,
+ "steps": 9,
+ "output": {
+  "width": 1200,
+  "height": 500,
+  "quality": 68
+ },
+ "setting": "a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path",
+ "styles": {
+  "realistic": {
+   "prefix": "Professional landscape photograph, wide panoramic view of",
+   "suffix": "Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame."
+  },
+  "toon": {
+   "prefix": "Stylized 3D cartoon game-art illustration, wide panoramic view of",
+   "suffix": "Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame."
+  }
+ },
+ "scenes": [
+  {
+   "slug": "clear-day",
+   "weather": "under a clear deep blue sky with a bright sun, crisp shadows, fresh green grass",
+   "seed": 4040
+  },
+  {
+   "slug": "clear-night",
+   "weather": "at night under a clear starry sky with a bright crescent moon, deep blue moonlight reflecting on the lake, the whole landscape in dark night-time blue shadows",
+   "seed": 4047
+  },
+  {
+   "slug": "mainly-clear-day",
+   "weather": "under a bright blue sky with a few small white clouds, warm sunlight",
+   "seed": 4054
+  },
+  {
+   "slug": "mainly-clear-night",
+   "weather": "at night under a starry sky with a few thin silver clouds lit by moonlight, the whole landscape in dark night-time blue shadows",
+   "seed": 4061
+  },
+  {
+   "slug": "partly-cloudy-day",
+   "weather": "under a sky half full of big white cumulus clouds with the sun breaking through, patches of sunlight on the hills",
+   "seed": 4068
+  },
+  {
+   "slug": "partly-cloudy-night",
+   "weather": "at night with broken clouds drifting across a moonlit sky, stars between the clouds, the whole landscape in dark night-time blue shadows",
+   "seed": 4075
+  },
+  {
+   "slug": "overcast-day",
+   "weather": "under a heavy uniform grey overcast sky, flat soft light, muted colours",
+   "seed": 4082
+  },
+  {
+   "slug": "overcast-night",
+   "weather": "at night under a thick dark overcast sky, dim blue-grey light, no stars, the whole landscape in dark night-time blue shadows",
+   "seed": 4089
+  },
+  {
+   "slug": "fog-day",
+   "weather": "in thick morning fog, soft white mist hiding the distant hills, trees fading into the haze",
+   "seed": 4096,
+   "toon_weather": "with the whole valley buried in thick white fog, the hills and trees half hidden inside big soft white mist clouds, pale hazy sky"
+  },
+  {
+   "slug": "fog-night",
+   "weather": "at night in dense fog, the mist glowing faintly in dim moonlight, silhouettes of trees, the whole landscape in dark night-time blue shadows",
+   "seed": 4103,
+   "toon_weather": "at night with the whole valley buried in thick fog, glowing blue-grey mist clouds hiding the hills and trees, a faint hazy moon, the whole landscape in dark night-time blue shadows"
+  },
+  {
+   "slug": "rime-fog",
+   "weather": "in freezing fog, white rime frost coating every tree branch and blade of grass, pale icy mist",
+   "seed": 4110
+  },
+  {
+   "slug": "drizzle-day",
+   "weather": "in light drizzle under a pale grey sky, a fine mist of rain, damp glistening grass, tiny ripples on the lake",
+   "seed": 4117,
+   "toon_weather": "with light rain falling from a low grey sky in thin visible streaks, wet shiny grass and puddles on the path"
+  },
+  {
+   "slug": "drizzle-night",
+   "weather": "at night in light drizzle, wet grass shining in faint light, fine rain under a dark sky, the whole landscape in dark night-time blue shadows",
+   "seed": 4124
+  },
+  {
+   "slug": "freezing-drizzle",
+   "weather": "in freezing drizzle, a thin glaze of clear ice on branches and grass, cold grey sky",
+   "seed": 4131
+  },
+  {
+   "slug": "rain-day",
+   "weather": "in steady rain, low grey rain clouds, visible streaks of falling rain, rippling puddles on the path",
+   "seed": 4138
+  },
+  {
+   "slug": "rain-night",
+   "weather": "at night in steady rain, rain streaks catching faint light, dark wet ground, rippling lake, the whole landscape in dark night-time blue shadows",
+   "seed": 4145
+  },
+  {
+   "slug": "rain-heavy",
+   "weather": "in a heavy downpour, dark storm clouds, sheets of torrential rain, the path flooding with puddles",
+   "seed": 4152
+  },
+  {
+   "slug": "freezing-rain",
+   "weather": "during an ice storm, freezing rain, tree branches bent under clear ice, glazed glittering surfaces",
+   "seed": 4159
+  },
+  {
+   "slug": "snow-day",
+   "weather": "in gentle snowfall, soft snowflakes drifting down, fresh white snow covering the hills and trees, frozen lake",
+   "seed": 4166
+  },
+  {
+   "slug": "snow-night",
+   "weather": "at night in gentle snowfall, snowflakes in blue moonlight, snow-covered hills and trees, the whole landscape in dark night-time blue shadows",
+   "seed": 4173,
+   "realistic_weather": "at night in steady snowfall, thick fresh snow covering the hills, trees and path, snowflakes visible against the dark sky, the whole landscape in dark night-time blue shadows"
+  },
+  {
+   "slug": "snow-heavy",
+   "weather": "in a heavy blizzard, thick blowing snow, low visibility, deep snowdrifts",
+   "seed": 4180
+  },
+  {
+   "slug": "snow-grains",
+   "weather": "with fine icy snow grains falling, frosty sparkling ground, pale cold sky",
+   "seed": 4187,
+   "toon_weather": "with tiny white ice pellets falling, the hills and path dusted with a thin white layer of icy snow, frosty pale blue sky, cold winter light"
+  },
+  {
+   "slug": "showers-day",
+   "weather": "with passing rain showers, dark shower clouds with rain shafts over the far hills, sunlight breaking through, a faint rainbow",
+   "seed": 4194
+  },
+  {
+   "slug": "showers-night",
+   "weather": "at night with passing rain showers, rain shafts under dark clouds, the moon peeking through a gap, the whole landscape in dark night-time blue shadows",
+   "seed": 4201
+  },
+  {
+   "slug": "showers-violent",
+   "weather": "with violent rain showers, towering dark clouds, intense curtains of rain sweeping across the valley",
+   "seed": 4208
+  },
+  {
+   "slug": "snow-showers",
+   "weather": "with snow showers, scattered snow squalls under grey clouds, patches of bright sky, light snow on the ground",
+   "seed": 4215,
+   "toon_weather": "with snow falling from grey clouds in visible streaks, the hills and trees covered in a thin layer of fresh white snow, patches of bright blue sky between the clouds"
+  },
+  {
+   "slug": "thunder-day",
+   "weather": "during a thunderstorm, towering dark storm clouds, a bright lightning bolt striking the far hills, heavy rain",
+   "seed": 4222
+  },
+  {
+   "slug": "thunder-night",
+   "weather": "at night during a thunderstorm, a brilliant forked lightning bolt lighting up dark storm clouds over the lake, the whole landscape in dark night-time blue shadows",
+   "seed": 4229
+  },
+  {
+   "slug": "thunder-hail",
+   "weather": "during a severe hailstorm, dark green-grey storm clouds, white hailstones bouncing on the grass, lightning in the distance",
+   "seed": 4236
+  }
+ ]
+}

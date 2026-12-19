@@ -1,0 +1,700 @@
+{
+ "images": {
+  "realistic/clear-day": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, under a clear deep blue sky with a bright sun, crisp shadows, fresh green grass. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4040,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "df712815-dee0-43c9-913e-d4c227551a7d",
+   "sha256": "b14252f31a744b9815b1dd9cea21ef6c85ed1393320e339913772f9b263bca12"
+  },
+  "realistic/clear-night": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night under a clear starry sky with a bright crescent moon, deep blue moonlight reflecting on the lake, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4047,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "4ec15343-e563-4135-80aa-6be280c4904c",
+   "sha256": "49a9143f7c06ea875c2272f2931c7a5e530b0caee6871cf30fbe34028646d8a4"
+  },
+  "realistic/drizzle-day": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in light drizzle under a pale grey sky, a fine mist of rain, damp glistening grass, tiny ripples on the lake. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4117,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "3242e025-054c-44c8-9fc5-3f60c5428810",
+   "sha256": "2af93f643868b3ab902c237de91f49d62d9ef6ceaf4343bed5c945d07d2c1f39"
+  },
+  "realistic/drizzle-night": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night in light drizzle, wet grass shining in faint light, fine rain under a dark sky, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4124,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "7f141798-a9a1-44f8-9ace-355d2ac8b7ae",
+   "sha256": "82b8c993dbd8ba633b00c863d23294e43eb81a91569a58f44c15f9968fd26343"
+  },
+  "realistic/fog-day": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in thick morning fog, soft white mist hiding the distant hills, trees fading into the haze. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4096,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "3d132aa8-57de-43c5-9ae1-77a78b0e5fc4",
+   "sha256": "e8d86adfc723164185d8e013b60864c7694a9accca3c7a3508ee3b8049168f65"
+  },
+  "realistic/fog-night": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night in dense fog, the mist glowing faintly in dim moonlight, silhouettes of trees, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4103,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "4e758f98-02dd-47a9-9753-a3db5099c8cc",
+   "sha256": "34170e9a1d8f29a2b1063da35d9dd8dd757ac238fd0857c6bb445902debab231"
+  },
+  "realistic/freezing-drizzle": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in freezing drizzle, a thin glaze of clear ice on branches and grass, cold grey sky. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4131,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "2916afe4-44c3-4eb6-b3d2-c80ac9e51b2f",
+   "sha256": "d47ed3092a9837b62b6ae5958a4de02870f022e90a9290ebae14e8635a8f382e"
+  },
+  "realistic/freezing-rain": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, during an ice storm, freezing rain, tree branches bent under clear ice, glazed glittering surfaces. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4159,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "42be635e-ce58-4362-8919-b607d8062a20",
+   "sha256": "8e8f61dfd76077de768b5de0911576eb6702b55888663817ccd5a99627fd6d05"
+  },
+  "realistic/mainly-clear-day": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, under a bright blue sky with a few small white clouds, warm sunlight. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4054,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "4f7a569e-b6c7-4a7e-9e14-d048a8783445",
+   "sha256": "cd6ea5d9493e758ec83c3f20f8bf8c8a883c4180975fb2ba0ea4ab035b20b6a4"
+  },
+  "realistic/mainly-clear-night": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night under a starry sky with a few thin silver clouds lit by moonlight, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4061,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "16a299b4-6a42-4ea6-8fbe-814277a305d8",
+   "sha256": "dc5ead1fdab72a7c4fb227c1eac850f6c7445dee9bf9bb5aada40dee67cc1032"
+  },
+  "realistic/overcast-day": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, under a heavy uniform grey overcast sky, flat soft light, muted colours. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4082,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "b4c21c40-061a-4692-8e7f-99f0f9488ca0",
+   "sha256": "8578f4775acac542efafb93a62eea53b2b2b8a10c35fbf26988b57ef9fdd4fbf"
+  },
+  "realistic/overcast-night": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night under a thick dark overcast sky, dim blue-grey light, no stars, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4089,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "e02937f0-5c58-4d21-9a93-d1c1ced8c85c",
+   "sha256": "fce361d58f3f037b3e8e9c990508342017c9ed3678ac9c1d1b6ca2a8a5468f2b"
+  },
+  "realistic/partly-cloudy-day": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, under a sky half full of big white cumulus clouds with the sun breaking through, patches of sunlight on the hills. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4068,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "00d762ec-b449-401e-a0c6-bd2a262cf01c",
+   "sha256": "7612182550b3a576f41dc2953344ecd141cac267cc2ec08f7d506fa46da30205"
+  },
+  "realistic/partly-cloudy-night": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night with broken clouds drifting across a moonlit sky, stars between the clouds, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4075,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "8bf6269b-3763-4213-bb1c-29db2dde9ea5",
+   "sha256": "a4d2525c65bcfc17f5368f199bb33c70d0d7c96c1caa831519fed70ae115ee0a"
+  },
+  "realistic/rain-day": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in steady rain, low grey rain clouds, visible streaks of falling rain, rippling puddles on the path. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4138,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "f6bb5460-6127-4332-a399-f649ed19bcfc",
+   "sha256": "2bac5ed343b6a4cfe4ba447185135b86a9975b1dbbe343fa313f749b4482cdbc"
+  },
+  "realistic/rain-heavy": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in a heavy downpour, dark storm clouds, sheets of torrential rain, the path flooding with puddles. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4152,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "71a9ab11-b31a-46c2-9807-eac693fe2478",
+   "sha256": "2033f832f50c2e982d325bfe4d3859f437d886d6e7661daff82302bb89323f0e"
+  },
+  "realistic/rain-night": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night in steady rain, rain streaks catching faint light, dark wet ground, rippling lake, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4145,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "640faaf0-1f84-4d51-945b-d5f108d88e6b",
+   "sha256": "362aabef2201b3ec7cdc532d6680ed8444a4280b61f9e4a40440dd1d94fe2ac6"
+  },
+  "realistic/rime-fog": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in freezing fog, white rime frost coating every tree branch and blade of grass, pale icy mist. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4110,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "f4f7a956-4c97-41f7-9916-54a4943aaa98",
+   "sha256": "b188141ba41ef353597db77bca8afa1e78fa1fddd547b7fa618e6d55fa6c8b4a"
+  },
+  "realistic/showers-day": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, with passing rain showers, dark shower clouds with rain shafts over the far hills, sunlight breaking through, a faint rainbow. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4194,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "743e79bd-4981-4675-b2ce-bea5778c45b9",
+   "sha256": "8771aaefdb71c9d914de7237f36a4fcabec4921c06c8b67c00253b08e67aeee2"
+  },
+  "realistic/showers-night": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night with passing rain showers, rain shafts under dark clouds, the moon peeking through a gap, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4201,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "266c4aaa-4b50-4432-b4d5-7af6e07ab956",
+   "sha256": "61076e0d77bb02a34aa9b13bc04e98a36acaedb076290009a4001298da07d782"
+  },
+  "realistic/showers-violent": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, with violent rain showers, towering dark clouds, intense curtains of rain sweeping across the valley. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4208,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "8853435c-e365-4f06-a56b-ee1cbe51d659",
+   "sha256": "80a2c1e1191779eefa737ccff44964798b6768d6c0ab20aa6c9323897f6ed21f"
+  },
+  "realistic/snow-day": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in gentle snowfall, soft snowflakes drifting down, fresh white snow covering the hills and trees, frozen lake. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4166,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "d880fb98-1cb1-4f89-91c1-5df5778730a1",
+   "sha256": "002a0a45311ef379350adef875941262b12a7419e02b2d5bd4e15649200673ed"
+  },
+  "realistic/snow-grains": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, with fine icy snow grains falling, frosty sparkling ground, pale cold sky. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4187,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "ee980630-1ceb-474f-8165-ee4406eef847",
+   "sha256": "8ac29d50cd6abcecc4ca10d317b07542930dc19fd31e50dacd08c180e538f0e0"
+  },
+  "realistic/snow-heavy": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in a heavy blizzard, thick blowing snow, low visibility, deep snowdrifts. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4180,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "e49cdbf1-0368-4b0e-825a-8e2fbae1bf1d",
+   "sha256": "40634e70044ab819c0e038d4ea79e2bbf0ee59c7dd6beb78ba2dca4b8414fc73"
+  },
+  "realistic/snow-night": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night in steady snowfall, thick fresh snow covering the hills, trees and path, snowflakes visible against the dark sky, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4173,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "e2cf54a5-1f8b-4620-84c9-2ff4bf7f5f90",
+   "sha256": "94530e00ef0a98d73046c3f5727a60970059fa05af8e0a9975706359463a6431"
+  },
+  "realistic/snow-showers": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, with snow showers, scattered snow squalls under grey clouds, patches of bright sky, light snow on the ground. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4215,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "d896603b-888a-4ed5-9b00-d8391978f59d",
+   "sha256": "f8cd472b4acba49e875229ef5d2aa2f49a8c11f18c0de3f890b048eeb3cd14c5"
+  },
+  "realistic/thunder-day": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, during a thunderstorm, towering dark storm clouds, a bright lightning bolt striking the far hills, heavy rain. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4222,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "a11ed53d-69e4-428d-a068-d6da8acd8ccb",
+   "sha256": "2f707b6fc99f38bc754680b1a18b1d28bd6c17c17587b51d39733e58a044d290"
+  },
+  "realistic/thunder-hail": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, during a severe hailstorm, dark green-grey storm clouds, white hailstones bouncing on the grass, lightning in the distance. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4236,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "8b41fd84-11f2-406c-9afa-32d55d4ea32f",
+   "sha256": "97ae2c7588cc4bf7e2a86066fa7019851b019ffe4ea7dfb66a8081e88c693dde"
+  },
+  "realistic/thunder-night": {
+   "prompt": "Professional landscape photograph, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night during a thunderstorm, a brilliant forked lightning bolt lighting up dark storm clouds over the lake, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Natural colours, realistic lighting, sharp detail, shot on a full-frame camera with a wide lens. The sky fills the upper half of the frame. No people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no watermark, no frame.",
+   "seed": 4229,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "14ebb0b5-3e9a-4aeb-a896-67bde3fa9e32",
+   "sha256": "741e6db4e04f162a9317c3705dc7ac025c370f2ba22ad04aa640a7637bbd4576"
+  },
+  "toon/clear-day": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, under a clear deep blue sky with a bright sun, crisp shadows, fresh green grass. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104040,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "2f727ea8-25d9-46f8-b770-f21618d0f2fd",
+   "sha256": "a7e96575814fe6f4120d0b47cd5a05a2f6621c2cc46c87617fb687db223c626a"
+  },
+  "toon/clear-night": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night under a clear starry sky with a bright crescent moon, deep blue moonlight reflecting on the lake, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104047,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "7aa7d9e1-adb8-4085-b266-522395966a28",
+   "sha256": "cde6995c73ddd1439d850c6d8f96e9873b52cc51962ae958e412229a60d19f3c"
+  },
+  "toon/drizzle-day": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, with light rain falling from a low grey sky in thin visible streaks, wet shiny grass and puddles on the path. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104117,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "665ac570-b0f7-478f-b14a-f53384016c24",
+   "sha256": "401999b6a3e94afdf08f198385579fa916497a16c301b83616e8fac9ce01168a"
+  },
+  "toon/drizzle-night": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night in light drizzle, wet grass shining in faint light, fine rain under a dark sky, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104124,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "304312fb-bc1d-4e9c-9d54-f5d9870594ba",
+   "sha256": "60a2e04ded44e1ad93509ca9f2f7350565dc91c35175fee61468b2352a8bc6de"
+  },
+  "toon/fog-day": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, with the whole valley buried in thick white fog, the hills and trees half hidden inside big soft white mist clouds, pale hazy sky. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104096,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "d9930179-f78b-49a9-ac1c-c000bf3192b9",
+   "sha256": "89b916b087df0d1d4756fc8695a13f2ac9df53e22aa727c23b144b52801b14cb"
+  },
+  "toon/fog-night": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night with the whole valley buried in thick fog, glowing blue-grey mist clouds hiding the hills and trees, a faint hazy moon, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104103,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "37811aeb-7fdb-42ae-b88b-cc83ffe62b06",
+   "sha256": "fdaa1e45efa0b41acfd10d038cb9d0272b53a7ad9125c3b138d66a60b3fd5557"
+  },
+  "toon/freezing-drizzle": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in freezing drizzle, a thin glaze of clear ice on branches and grass, cold grey sky. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104131,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "9cb6c967-52fa-4128-9a39-717ac880fe00",
+   "sha256": "ec9de8a55a77c47fd2a016aa7aa750251eac74c17a327ce5d48fbacc59c0ae81"
+  },
+  "toon/freezing-rain": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, during an ice storm, freezing rain, tree branches bent under clear ice, glazed glittering surfaces. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104159,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "a1d16579-495f-480e-97eb-904dd2d5c866",
+   "sha256": "ca169bc154e44bb52a19ff8b06654d3c3c1eed9f868f05c715e6952d27c6e4a6"
+  },
+  "toon/mainly-clear-day": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, under a bright blue sky with a few small white clouds, warm sunlight. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104054,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "68d1df47-f555-4134-bcf9-12ddbf90bf3e",
+   "sha256": "7cc3a918e5f5a16f487c6fff0215535f78473b2f2c549b387e676ff4672b8e42"
+  },
+  "toon/mainly-clear-night": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night under a starry sky with a few thin silver clouds lit by moonlight, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104061,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "0dddbff4-cf8f-439a-adea-7ba5c06b2910",
+   "sha256": "40525a2ccdd4fc822add0f9822e0cb82f72f1cd4892c249ef9f79ae1bc1e7a38"
+  },
+  "toon/overcast-day": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, under a heavy uniform grey overcast sky, flat soft light, muted colours. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104082,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "03528a83-e4ad-4695-9939-a7f1a6675ce3",
+   "sha256": "222daaf7901807c134be25a13487453970d10ae468b6333134f14b99722f8c17"
+  },
+  "toon/overcast-night": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night under a thick dark overcast sky, dim blue-grey light, no stars, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104089,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "f67ab86b-5362-485d-9ae6-e01e0524a59b",
+   "sha256": "115acbc405c0695b581e65c6e9a1673f6d261ddc93807e1ee5405ef17fa13f5d"
+  },
+  "toon/partly-cloudy-day": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, under a sky half full of big white cumulus clouds with the sun breaking through, patches of sunlight on the hills. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104068,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "4314d588-8560-4b01-9525-35c232fb49d3",
+   "sha256": "3aebc68c28b4bb4c5ddd9fcbd79cefd1840f41cf31ef4b0df6995e9aba44f375"
+  },
+  "toon/partly-cloudy-night": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night with broken clouds drifting across a moonlit sky, stars between the clouds, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104075,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "255a9111-9de5-45ce-a024-30c5a999d412",
+   "sha256": "8f57de36c01c092c67cc1afbf0a6530786d8a95d52b78fea91f53c5be0ff3d26"
+  },
+  "toon/rain-day": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in steady rain, low grey rain clouds, visible streaks of falling rain, rippling puddles on the path. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104138,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "c8730e8a-13be-4a4a-bcf1-e09e993a17ff",
+   "sha256": "b30447564b7991d622649fd8507d25a9e0d9e19c7c7be1881c72fcec64cd49db"
+  },
+  "toon/rain-heavy": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in a heavy downpour, dark storm clouds, sheets of torrential rain, the path flooding with puddles. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104152,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "c4fbf1a0-bee7-4159-8538-9cb3a7d21b11",
+   "sha256": "7026365a8da8849932bc86f300e4ccb83466453dcf2fe79eba76223fd0374577"
+  },
+  "toon/rain-night": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night in steady rain, rain streaks catching faint light, dark wet ground, rippling lake, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104145,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "faaf0e0d-578d-4a21-ba2e-b8f2d150cdf3",
+   "sha256": "355ad761761268548ddccdba6e12a0415ee3cfb1d4c8bca9472dc49a98ed15df"
+  },
+  "toon/rime-fog": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in freezing fog, white rime frost coating every tree branch and blade of grass, pale icy mist. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104110,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "0bd49b73-27d0-4d4a-90be-658518bbd774",
+   "sha256": "ad34432cc3720c6d917402e6bfec4959ab263ecf157b02abdc66e0e5c6ed894e"
+  },
+  "toon/showers-day": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, with passing rain showers, dark shower clouds with rain shafts over the far hills, sunlight breaking through, a faint rainbow. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104194,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "7c17d9fa-7cb0-4001-8273-d29e20941c5a",
+   "sha256": "de509425fc631cd159a43ba28ea79d0fc7e94713f1ce402427eff03974a38bda"
+  },
+  "toon/showers-night": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night with passing rain showers, rain shafts under dark clouds, the moon peeking through a gap, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104201,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "12390049-f0d5-40c6-9f3d-c55a53c7db2e",
+   "sha256": "480e9a5e5ac3cfa8c1f193b1998753533b6e844a626b05acd27fb21e240194f5"
+  },
+  "toon/showers-violent": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, with violent rain showers, towering dark clouds, intense curtains of rain sweeping across the valley. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104208,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "8643904e-8aeb-4e35-9798-76a63f4a30d8",
+   "sha256": "03a2b9e3662528f0bfaee85ae0cb18b3a415c6534a210cc11a0bfab2ac46a503"
+  },
+  "toon/snow-day": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in gentle snowfall, soft snowflakes drifting down, fresh white snow covering the hills and trees, frozen lake. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104166,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "54b110b0-cad6-42c3-b132-b687b08826a8",
+   "sha256": "657b64842a2b76a4219fc4fb131ea4d60aa9f91e66fdfa9aa36481a36efccf58"
+  },
+  "toon/snow-grains": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, with tiny white ice pellets falling, the hills and path dusted with a thin white layer of icy snow, frosty pale blue sky, cold winter light. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104187,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "9d28b2fc-eb21-4643-b964-72c79d8b2cf0",
+   "sha256": "25d45a42c72d1f0f190a886cc2bb342181c43554c3772e900a9ddfe793af3634"
+  },
+  "toon/snow-heavy": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, in a heavy blizzard, thick blowing snow, low visibility, deep snowdrifts. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104180,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "ba4584ea-fe00-4f7e-b0ee-8db4cbe8c766",
+   "sha256": "952c91dac2433d571dc2c76365a030bc53d4839c8064790d375677d5eed63c68"
+  },
+  "toon/snow-night": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night in gentle snowfall, snowflakes in blue moonlight, snow-covered hills and trees, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104173,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "8dcb3d51-10a7-475b-9e0d-770899135829",
+   "sha256": "c8116e2553e620178ae44eca4c7190ddf78808e3684f0597ebe255504d571d62"
+  },
+  "toon/snow-showers": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, with snow falling from grey clouds in visible streaks, the hills and trees covered in a thin layer of fresh white snow, patches of bright blue sky between the clouds. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104215,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "40ab0d0e-3852-402f-8dbe-29e2c5305e38",
+   "sha256": "bb4195aef1e85b79ee5c1df161eb337f91090a719dc92b424ca50dd9771e82f6"
+  },
+  "toon/thunder-day": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, during a thunderstorm, towering dark storm clouds, a bright lightning bolt striking the far hills, heavy rain. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104222,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "78cc83f9-9a85-472e-b250-94ff2081c5a4",
+   "sha256": "7908b466a5e4f572a6901518c48a03aea081565425e0e0dc1894b68e2dca9007"
+  },
+  "toon/thunder-hail": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, during a severe hailstorm, dark green-grey storm clouds, white hailstones bouncing on the grass, lightning in the distance. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104236,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "989cf101-9984-475a-9ca4-324ac6dbfdcc",
+   "sha256": "4571e361cef95466901d3cba08a98ab2a61bb7ebb51ee9f871ab499db18e8988"
+  },
+  "toon/thunder-night": {
+   "prompt": "Stylized 3D cartoon game-art illustration, wide panoramic view of a wide open countryside valley with a calm lake in the middle distance, rolling hills, a few scattered trees and a winding dirt path, at night during a thunderstorm, a brilliant forked lightning bolt lighting up dark storm clouds over the lake, the whole landscape in dark night-time blue shadows. Lighting and colours match the weather and the time of day. Bright saturated colours, soft cel shading, chunky rounded simplified shapes, smooth clean surfaces, playful cheerful mood, polished modern 3D animation render. The sky fills the upper half of the frame. No characters, no people, no animals, no buildings, no vehicles, no text, no lettering, no logos, no user interface, no watermark, no frame.",
+   "seed": 104229,
+   "model": "z_image_turbo_bf16.safetensors",
+   "steps": 9,
+   "size": [
+    1536,
+    640
+   ],
+   "prompt_id": "f046b662-5267-4b46-9bde-625aecd01798",
+   "sha256": "af5d0ed9b4de3a2b48206e1709e1385c0611179efba98fef8eb914f1b6a6fa3c"
+  }
+ }
+}

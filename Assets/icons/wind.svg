@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="wind-water" x1=".23" y1=".1" x2=".6" y2="1">
+      <stop stop-color="#80f4ff"/>
+      <stop offset=".48" stop-color="#2fc6ff"/>
+      <stop offset="1" stop-color="#2372f0"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#1d2340" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="none">
+      <path stroke-width="9.4" d="M12 21H29C43 21 38 2 27 8Q24 10 24 13M7 33H48C61 33 60 16 49 18Q45 19 45 22M15 45H36C48 45 45 61 35 57Q32 56 32 53"/>
+      <path stroke="url(#wind-water)" stroke-width="5" d="M12 21H29C43 21 38 2 27 8Q24 10 24 13M7 33H48C61 33 60 16 49 18Q45 19 45 22M15 45H36C48 45 45 61 35 57Q32 56 32 53"/>
+      <path stroke="#fff" stroke-width="1.7" d="M12 20H19M7 32H16M15 44H21M49 17Q53 16 55 19M27 7Q31 5 34 7"/>
+    </g>
+  </g>
+</svg>
