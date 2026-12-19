@@ -12,6 +12,12 @@
 - Card art in two styles, Realistic and Toon, for 29 kinds of weather by day and night, or None; chosen
   per user under Profile → Weather → Card art. New SVG weather icons.
 - Hourly, 7 days and Almanac are keyboard-accessible tabs that remember the last one picked.
+- Weather settings: place search lists what it found under the field without leaving the page, and says
+  what is wrong on the field itself, keeping what you typed. One button per place; a first place takes its
+  country's units and a later one keeps the units you chose. Card art is a choice of pictures. Buttons show
+  when they are working and cannot be sent twice. Every form still works without JavaScript.
+- The card invites you to choose a place when none is set, shows its own outline while the first forecast
+  loads, lets the hourly strip be scrolled from the keyboard and says how long the day is.
 - The forecast and almanac are cached in a new `windowsill_cache` table (deleted with the user) instead of
   user metadata; the old metadata cache row is removed.
 - New JSON-RPC method `getMyWeather` and `mcp-tools.json` for agents: read-only, cache-only, no coordinates.

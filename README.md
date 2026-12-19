@@ -27,10 +27,13 @@ picture of today's weather.
 
 ## Setup
 
-1. Open your profile and choose **Weather**.
-2. Search for a place by name.
-3. Pick the right match from the results and save. The widget appears on your dashboard.
-4. Optionally choose **Card art**: Realistic (the default), Toon or None.
+1. Open your profile and choose **Weather**, or use **Choose a place** on the dashboard card.
+2. Search for a place by name. The places found are listed under the field, without leaving the page.
+3. Choose **Use this place** on the right match. The widget appears on your dashboard.
+4. Optionally change **Units** and **Card art** (Realistic, the default, Toon or None) and save.
+
+A first place takes its country's units (US for the United States, metric elsewhere). Changing to another
+place later keeps the units you chose. Without JavaScript every form still works; the page reloads instead.
 
 Each user sets their own location; nobody else's dashboard shows it.
 
@@ -99,9 +102,10 @@ fetch. Air quality and almanac calls stop at the first refused budget and 15 sec
 parts show "—" and the forecast still shows.
 
 The counts are kept by the database, so parallel requests cannot slip past them. A held-back refresh shows
-the cached forecast (or "Loading weather…") and the widget tries again up to twice on that page load. When
-a daily or server-wide budget is spent, the widget shows the cached forecast (or says weather is unavailable) and
-place search says lookups are paused. An invalid search query spends no budget.
+the cached forecast (or the card's outline while the first one loads) and the widget tries again up to
+twice on that page load. When a daily or server-wide budget is spent, the widget shows the cached forecast
+(or says weather is unavailable) and place search says, on the search field, that lookups are paused. An
+invalid search query spends no budget.
 
 ### Ops note
 

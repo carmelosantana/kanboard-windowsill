@@ -1,4 +1,4 @@
-// Windowsill live check: one run per stack, every spec flow a browser can see (F1–F7, F9) plus F10 over JSON-RPC.
+// Windowsill live check: one run per stack, every spec flow a browser can see (F1–F7, F9, F11–F12) plus F10 over JSON-RPC.
 //   docker compose -f Windowsill/Test/e2e/docker-compose.e2e.yml up -d
 //   PLAYWRIGHT=~/.claude/render-harness/node_modules/playwright \
 //     node Windowsill/Test/e2e/windowsill-e2e.mjs harbor <out-dir>    # :8094, Windowsill + Harbor
@@ -35,6 +35,10 @@ const PEOPLE = {
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 812 };
 const SETTINGS = '/?controller=WindowsillController&action=settings&plugin=Windowsill';
+// Kanboard writes the plugin's routes as clean URLs or as query strings, depending on the stack.
+const SEARCH_URL = /windowsill\/search|action=search/;
+const WIDGET_URL = /windowsill\/widget|action=widget/;
+const SETTINGS_URL = /windowsill\/settings|action=settings/;
 
 const failures = [];
 const passed = [];
@@ -107,32 +111,131 @@ async function shot(page, name, full = false) {
   return webp;
 }
 
-// ---- F7 first half: pick a place through the settings page ----
-async function pickPlace(page, username) {
-  const p = PEOPLE[username];
+async function settingsShot(page, name) {
+  const png = join(out, `${name}.png`);
+  await page.locator('[data-slot="settings-page"]').screenshot({ path: png });
+  spawnSync('convert', [png, '-strip', '-quality', '80', join(out, `${name}.webp`)]);
+  unlinkSync(png);
+}
+
+const searchForm = 'section[data-windowsill-search] form[data-part="body"]';
+const results = 'section[data-windowsill-search] [data-windowsill-results]';
+
+// ---- F7 first half: pick a place through the settings page. The search answers inside the page. ----
+async function pickPlace(page, username, place = PEOPLE[username].place) {
   await page.goto(BASE + SETTINGS);
-  await page.fill('input[name="q"]', p.place);
-  await Promise.all([page.waitForNavigation(), page.click('form:has(input[name="q"]) button[type="submit"]')]);
-  const pick = page.locator('[data-part="record"] form').first();
-  await pick.locator('select[name="units"]').selectOption(p.units);
+  await page.fill('input[name="q"]', place);
+  await page.click(`${searchForm} button[type="submit"]`);
+  await page.waitForSelector(`${results} [data-part="record"]`);
+  const pick = page.locator(`${results} [data-part="record"] form`).first();
   await Promise.all([page.waitForNavigation(), pick.locator('button[type="submit"]').click()]);
 }
 
 async function setArt(page, art) {
   await page.goto(BASE + SETTINGS);
-  await page.selectOption('select[name="art"]', art);
+  await page.check(`input[name="art"][value="${art}"]`);
   await Promise.all([page.waitForNavigation(), page.click('form[data-settings-form] [data-slot="save-bar"] button[type="submit"]')]);
 }
 
 // ---- Alice: metric, Realistic ----
 const alice = await session('alice');
-await pickPlace(alice.page, 'alice');
-const artSelect = await alice.page.locator('select[name="art"]').inputValue();
-check('F7 card art defaults to Realistic', artSelect === 'realistic', artSelect);
-check('F7 settings label targets the art select', await alice.page.locator('label[for="form-art"]').count() === 1);
-await alice.page.locator('[data-slot="settings-page"]').screenshot({ path: join(out, 'settings.png') });
-spawnSync('convert', [join(out, 'settings.png'), '-strip', '-quality', '80', join(out, `${mode}-settings.webp`)]);
-unlinkSync(join(out, 'settings.png'));
+
+// F12: before any place is chosen the card invites you to choose one.
+await alice.page.goto(`${BASE}/?controller=DashboardController&action=show`);
+{
+  const empty = alice.page.locator('section.windowsill[data-windowsill-state="unset"] .windowsill-empty');
+  check('F12 no place yet: the card invites you to choose one', await empty.locator('a.btn').innerText() === 'Choose a place'
+    && await empty.locator('img.windowsill-icon').evaluate((i) => i.complete && i.naturalWidth > 0));
+  await shot(alice.page, `${mode}-desktop-light-empty`);
+  await Promise.all([alice.page.waitForNavigation(), empty.locator('a.btn').click()]);
+  check('F12 the invitation opens Weather settings', SETTINGS_URL.test(alice.page.url()), alice.page.url());
+}
+
+// F11: the search form. Focus is in the field, mistakes are answered on the field, results arrive in the page.
+{
+  const page = alice.page;
+  const posts = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && SEARCH_URL.test(r.url())) posts.push(r.headers()['x-requested-with'] ?? ''); });
+  const field = page.locator('input[name="q"]');
+  const error = page.locator('#windowsill-search-error');
+  check('F11 first visit: the search field has focus', await page.evaluate(() => document.activeElement?.getAttribute('name')) === 'q');
+
+  await field.fill('a');
+  await field.press('Enter');
+  check('F11 one letter: said on the field, nothing sent', await error.isVisible() && await error.innerText() !== ''
+    && await field.getAttribute('aria-invalid') === 'true' && posts.length === 0
+    && await page.evaluate(() => document.activeElement?.getAttribute('name')) === 'q', `${await error.innerText()} / ${posts.length}`);
+  await settingsShot(page, `${mode}-settings-search-error`);
+  await field.pressSequentially('b');
+  check('F11 typing clears the message', !(await error.isVisible()) && await field.getAttribute('aria-invalid') === null);
+
+  // Hold the answer back to see the button while it works.
+  await page.route(SEARCH_URL, async (route) => { await new Promise((r) => setTimeout(r, 700)); await route.continue(); });
+  await field.fill(PEOPLE.alice.place);
+  const before = page.url();
+  await field.press('Enter');
+  const button = page.locator(`${searchForm} button[type="submit"]`);
+  check('F11 while searching the button says so and is off', await button.innerText() === 'Searching…' && await button.isDisabled(), await button.innerText());
+  await page.waitForSelector(`${results} [data-part="record"]`);
+  await page.unroute(SEARCH_URL);
+  const status = page.locator(`${results} [role="status"]`);
+  check('F11 places arrive inside the page', page.url() === before && posts.length === 1 && posts[0] === 'XMLHttpRequest', `${page.url()} ${JSON.stringify(posts)}`);
+  check('F11 the count is said and takes focus', /^\d+ places? for “Berlin”$/.test(await status.innerText())
+    && await status.evaluate((e) => e === document.activeElement), await status.innerText());
+  check('F11 the field keeps what was typed', await page.locator('input[name="q"]').inputValue() === 'Berlin');
+  check('F11 one button per place, no units step', await page.locator(`${results} select`).count() === 0
+    && await page.locator(`${results} [data-part="record"] button[type="submit"]`).first().innerText() === 'Use this place');
+  await settingsShot(page, `${mode}-settings-results`);
+
+  const pick = page.locator(`${results} [data-part="record"] form`).first();
+  await Promise.all([page.waitForNavigation(), pick.locator('button[type="submit"]').click()]);
+  check('F11 picking a place saves it and returns to settings', /Berlin/.test(await page.locator('[data-slot="settings-intro"]').innerText())
+    && await page.locator('[data-slot="settings-intro"] a').innerText() === 'See it on your dashboard');
+  check('F8 a first place takes its country\'s units', await page.locator('select[name="units"]').inputValue() === 'metric');
+  check('F11 with a place set the field no longer grabs focus', await page.evaluate(() => document.activeElement?.getAttribute('name')) !== 'q');
+}
+
+// F7: the card art is a choice of pictures.
+{
+  const page = alice.page;
+  const choices = page.locator('[role="radiogroup"] label.windowsill-art-choice');
+  check('F7 card art defaults to Realistic', await page.locator('input[name="art"]:checked').getAttribute('value') === 'realistic');
+  check('F7 three choices, two with a loaded sample picture', await choices.count() === 3
+    && (await choices.locator('img').evaluateAll((imgs) => imgs.map((i) => i.complete && i.naturalWidth === 1200))).join() === 'true,true');
+  const group = page.locator('[role="radiogroup"]');
+  check('F7 the choice is named and described', await group.getAttribute('aria-labelledby') === 'windowsill-art-label'
+    && await page.locator('#windowsill-art-label').innerText() === 'Card art');
+  await page.locator('input[name="art"][value="realistic"]').focus();
+  await page.keyboard.press('ArrowRight');
+  check('F7 arrow keys move the choice', await page.locator('input[name="art"]:checked').getAttribute('value') === 'toon');
+  if (harbor) {
+    check('F7 the save bar notices the change', await page.locator('[data-slot="save-bar"] [data-part="state"]').innerText() === 'Unsaved changes');
+  }
+  await settingsShot(page, `${mode}-settings-unsaved`);
+  await page.keyboard.press('ArrowLeft');
+  await Promise.all([page.waitForNavigation(), page.click('form[data-settings-form] [data-slot="save-bar"] button[type="submit"]')]);
+}
+await settingsShot(alice.page, `${mode}-settings`);
+
+// F12: the first load shows the card's own shape, not a line of text, and barely moves when the forecast lands.
+{
+  const page = alice.page;
+  await page.route(WIDGET_URL, async (route) => { await new Promise((r) => setTimeout(r, 1200)); await route.continue(); });
+  await page.goto(`${BASE}/?controller=DashboardController&action=show`);
+  const pending = page.locator('section.windowsill');
+  const busy = await pending.getAttribute('aria-busy');
+  const skeleton = await pending.locator('.windowsill-skeleton-now').isVisible().catch(() => false)
+    && await pending.locator('.windowsill-skeleton-panel').isVisible().catch(() => false);
+  const label = skeleton ? await pending.locator('.windowsill-label').innerText() : '';
+  check('F12 first load: a busy card in its own shape, already naming the place', busy === 'true' && skeleton && /^Berlin/.test(label), `${busy} ${skeleton} ${label}`);
+  const pendingHeight = (await pending.boundingBox()).height;
+  await shot(page, `${mode}-desktop-light-loading`);
+  await page.waitForSelector('section.windowsill[data-windowsill-state="fresh"]', { timeout: 45000 });
+  await page.unroute(WIDGET_URL);
+  check('F12 the loaded card is no longer busy', await page.locator('section.windowsill').getAttribute('aria-busy') === null);
+  const loadedHeight = (await page.locator('section.windowsill').boundingBox()).height;
+  check('F12 the dashboard moves little when the forecast lands', Math.abs(loadedHeight - pendingHeight) <= 80, `${pendingHeight}px → ${loadedHeight}px`);
+}
 
 await dashboard(alice.page);
 const card = alice.page.locator('section.windowsill');
@@ -167,10 +270,14 @@ check('F1 glass panel blurs over art', glass !== 'none' && glass !== '', glass);
 const gaugeValue = (g) => card.locator(`[data-windowsill-gauge="${g}"] .windowsill-gauge-value`).innerText();
 check('F2 humidity ring', /^\d+%$/.test(await gaugeValue('humidity')));
 check('F2 UV ring with a level', /^(\d+|—)$/.test(await gaugeValue('uv')));
-const aqiLabel = await card.locator('[data-windowsill-gauge="aqi"] .windowsill-gauge-label').innerText();
+// The scale's first word is there for screen readers only, so read the text, not the layout.
+const labelText = (locator) => locator.evaluate((e) => e.textContent.replace(/\s+/g, ' ').trim());
+const aqiLabel = await labelText(card.locator('[data-windowsill-gauge="aqi"] .windowsill-gauge-label'));
 check('F2/F8 AQI is the European scale for metric with a category', /^European AQI · \S/.test(aqiLabel) || (await gaugeValue('aqi')) === '—', aqiLabel);
 check('F2/F8 wind in km/h', / km\/h$/.test(await gaugeValue('wind')));
 check('F2 daylight bar', await card.locator('[data-windowsill-gauge="daylight"] [data-slot="progress-track"]').count() === 1);
+check('F2 daylight says how long the day is', /^Daylight · (\d+ h)?( ?\d+ min)?$/.test(await card.locator('[data-windowsill-gauge="daylight"] .windowsill-gauge-label').innerText()),
+  await card.locator('[data-windowsill-gauge="daylight"] .windowsill-gauge-label').innerText());
 const rings = await card.locator('.windowsill-ring:not(.windowsill-ring-plain)').evaluateAll((els) => els.map((e) => getComputedStyle(e, '::before').backgroundImage));
 check('F2 rings draw (conic gradient)', rings.length === 3 && rings.every((b) => b.includes('conic-gradient')), rings.join(' | ').slice(0, 160));
 
@@ -178,6 +285,19 @@ check('F2 rings draw (conic gradient)', rings.length === 3 && rings.every((b) =>
 const hourTimes = await card.locator('.windowsill-hour-time').allInnerTexts();
 check('F3 24 hours, starting now', hourTimes.length === 24 && hourTimes[0] === 'Now', `${hourTimes.length} ${hourTimes[0]}`);
 check('F3/F8 24-hour times for metric', hourTimes.slice(1).every((t) => /^\d{2}:00$/.test(t)), hourTimes.slice(1, 4).join(','));
+{
+  const strip = card.locator('ol.windowsill-hours');
+  await strip.focus();
+  const ring = await strip.evaluate((e) => e.matches(':focus-visible') && getComputedStyle(e).outlineStyle !== 'none');
+  const start = await strip.evaluate((e) => e.scrollLeft);
+  await alice.page.keyboard.press('ArrowRight');
+  await alice.page.keyboard.press('ArrowRight');
+  await alice.page.waitForTimeout(400);
+  const moved = await strip.evaluate((e) => e.scrollLeft);
+  const scrolls = await strip.evaluate((e) => e.scrollWidth > e.clientWidth);
+  check('F3 the hours take keyboard focus and scroll with the arrow keys', ring && (!scrolls || moved > start), `${ring} ${start}→${moved}`);
+  await strip.evaluate((e) => { e.scrollLeft = 0; });
+}
 
 // F6: tabs.
 check('F6 tab strip shown, hourly selected', await card.locator('[role="tablist"]').isVisible()
@@ -257,6 +377,22 @@ setTheme('alice', 'light');
   await s.context.close();
 }
 
+// F11: without JavaScript the same forms post the ordinary way and the page answers.
+{
+  const s = await session('alice', DESKTOP, { javaScriptEnabled: false });
+  await s.page.goto(BASE + SETTINGS);
+  await s.page.fill('input[name="q"]', '   ');
+  await Promise.all([s.page.waitForNavigation(), s.page.click(`${searchForm} button[type="submit"]`)]);
+  check('F11 no JS: a text that cannot be searched is answered on the field', await s.page.locator('#windowsill-search-error').isVisible()
+    && await s.page.locator('input[name="q"]').getAttribute('aria-invalid') === 'true'
+    && await s.page.locator('form[data-settings-form]').count() === 1);
+  await s.page.fill('input[name="q"]', 'Potsdam');
+  await Promise.all([s.page.waitForNavigation(), s.page.click(`${searchForm} button[type="submit"]`)]);
+  check('F11 no JS: places are listed on the settings page', await s.page.locator(`${results} [data-part="record"]`).count() > 0
+    && await s.page.locator('input[name="q"]').inputValue() === 'Potsdam' && await s.page.locator('form[data-settings-form]').count() === 1);
+  await s.context.close();
+}
+
 // F7: None gives a plain card; per user.
 await setArt(alice.page, 'none');
 await dashboard(alice.page);
@@ -276,15 +412,33 @@ await dashboard(bob.page);
 const bcard = bob.page.locator('section.windowsill');
 check('F7 Toon art for bob', /Assets\/art\/toon\/[a-z-]+\.webp$/.test(await bcard.locator('img.windowsill-hero-art').getAttribute('src') ?? ''));
 check('F7 per user: alice stays None', sql("SELECT value FROM user_has_metadata m JOIN users u ON u.id = m.user_id WHERE u.username = 'alice' AND m.name = 'windowsill_art'")[0]?.value === 'none');
+check('F8 a first US place takes US units', sql("SELECT value FROM user_has_metadata m JOIN users u ON u.id = m.user_id WHERE u.username = 'bob' AND m.name = 'windowsill_units'")[0]?.value === 'us');
 check('F8 US: °F and mph', /°F$/.test(await bcard.locator('.windowsill-temp').innerText()) && / mph$/.test(await bcard.locator('[data-windowsill-gauge="wind"] .windowsill-gauge-value').innerText()));
 const bobHours = await bcard.locator('.windowsill-hour-time').allInnerTexts();
 check('F3/F8 12-hour times for US', bobHours.slice(1).every((t) => /^\d{1,2} (AM|PM)$/.test(t)), bobHours.slice(1, 4).join(','));
 const bobDaylight = await bcard.locator('.windowsill-daylight-labels').innerText();
 check('F8 US: sunrise and sunset on the 12-hour clock', /\d{1,2}:\d{2} AM[\s\S]*\d{1,2}:\d{2} PM/.test(bobDaylight), bobDaylight.replace(/\s+/g, ' '));
-const bobAqi = await bcard.locator('[data-windowsill-gauge="aqi"] .windowsill-gauge-label').innerText();
+const bobAqi = await labelText(bcard.locator('[data-windowsill-gauge="aqi"] .windowsill-gauge-label'));
 check('F8 US AQI for US units', /^US AQI · \S/.test(bobAqi) || (await bcard.locator('[data-windowsill-gauge="aqi"] .windowsill-gauge-value').innerText()) === '—', bobAqi);
 await shot(bob.page, `${mode}-desktop-dark-toon`);
+await bob.page.goto(BASE + SETTINGS);
+await settingsShot(bob.page, `${mode}-settings-dark`);
+
+// F8: moving to another place keeps the units already chosen.
+await pickPlace(bob.page, 'bob', 'Paris');
+check('F8 a new place keeps your units', /^Paris/.test(await bob.page.locator('[data-slot="settings-intro"] strong').innerText())
+  && await bob.page.locator('select[name="units"]').inputValue() === 'us', await bob.page.locator('[data-slot="settings-intro"]').innerText());
 await bob.context.close();
+
+// Phone: the settings page fits and the picture choice stays usable.
+{
+  const s = await session('alice', PHONE);
+  await s.page.goto(BASE + SETTINGS);
+  const overflow = await s.page.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth);
+  check('F11 phone: settings do not scroll sideways', overflow <= 0, `${overflow}px`);
+  await settingsShot(s.page, `${mode}-settings-phone`);
+  await s.context.close();
+}
 
 // Harbor on or off.
 {
