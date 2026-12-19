@@ -17,6 +17,10 @@
 - New JSON-RPC method `getMyWeather` and `mcp-tools.json` for agents: read-only, cache-only, no coordinates.
 - The fetcher also allows `air-quality-api.open-meteo.com` and `archive-api.open-meteo.com`.
 
+## 0.3.2 — 2026-12-11
+
+- The dashboard widget header is no longer drawn as a bar; quieter buttons and theme radii.
+
 ## 0.3.1 — 2026-12-03
 
 - Security: weather requests no longer go through a proxy taken from the server's environment

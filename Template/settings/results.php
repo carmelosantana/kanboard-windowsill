@@ -48,7 +48,7 @@
                                             <option value="<?= $value ?>"<?= $value === $default ? ' selected="selected"' : '' ?>><?= $this->text->e($label) ?></option>
                                         <?php endforeach ?>
                                     </select>
-                                    <button type="submit" class="btn btn-blue"><?= t('Use this place') ?></button>
+                                    <button type="submit" class="btn"><?= t('Use this place') ?></button>
                                 </form>
                             </div>
                         </div>
