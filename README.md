@@ -117,8 +117,11 @@ refuses that budget until its window ends.
 The JSON-RPC method `getMyWeather` (no parameters) returns the signed-in user's card from the cache:
 `state`, `label`, `units`, `art`, `fetched_at`, `forecast` and `almanac`. It never calls the weather
 provider, never returns coordinates, and refuses the application token (it needs a user's own API
-access). There are no write methods. `mcp-tools.json` describes it to MCP bridges as the read-only tool
-`windowsill_weather`.
+access). Parameters are refused. There are no write methods.
+
+`mcp-tools.json` describes it to McpServer as the read-only tool `windowsill_weather` (action `read`).
+McpServer offers plugin tools only to tokens with the full profile and write scope; a read-only token does
+not see it.
 
 ## Requirements
 

@@ -2,6 +2,7 @@
 namespace Kanboard\Plugin\Windowsill;
 
 use Kanboard\Core\Plugin\Base;
+use Kanboard\Plugin\Windowsill\Api\WeatherProcedure;
 use Kanboard\Plugin\Windowsill\Helper\WindowsillHelper;
 use Kanboard\Plugin\Windowsill\Model\Budget;
 use Kanboard\Plugin\Windowsill\Model\ForecastCache;
@@ -15,7 +16,7 @@ class Plugin extends Base
 {
     public function initialize(): void
     {
-        // Our own transport, not core's Client: no redirects, two fixed hosts, bounded time and size.
+        // Our own transport, not core's Client: no redirects, four fixed hosts, bounded time and size.
         $this->container['windowsillHttp'] = function ($c) {
             return new HttpsFetcher($c);
         };
@@ -39,6 +40,13 @@ class Plugin extends Base
         };
 
         $this->helper->register('windowsill', WindowsillHelper::class);
+
+        // JSON-RPC for agents: a named callback, so nothing else on the class is callable. Kanboard always has
+        // its JSON-RPC server; only a bare test container lacks one.
+        if (isset($this->container['api'])) {
+            $procedure = new WeatherProcedure($this->container);
+            $this->container['api']->getProcedureHandler()->withCallback('getMyWeather', $procedure->getMyWeather(...));
+        }
 
         foreach (['settings', 'search', 'save', 'units', 'remove', 'widget'] as $action) {
             $this->route->addRoute('windowsill/'.$action, 'WindowsillController', $action, 'Windowsill');

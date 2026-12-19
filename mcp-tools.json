@@ -1,0 +1,17 @@
+{
+    "plugin": "Windowsill",
+    "version": "0.3.1",
+    "tools": [
+        {
+            "name": "windowsill_weather",
+            "title": "My weather",
+            "description": "Read your own Windowsill weather card from the server's cache: state, place label, units, art style, when it was fetched, the forecast (now, 24 hours, 7 days, air quality) and the almanac. It never fetches new weather and never returns coordinates. State unset means no location is set; pending means a refresh is due and the dashboard will fetch it.",
+            "profiles": ["full"],
+            "annotations": {"readOnlyHint": true},
+            "actions": [
+                {"name": "read", "procedure": "getMyWeather", "params": {"required": [], "optional": []}, "errors": []}
+            ]
+        }
+    ],
+    "errors": {}
+}
