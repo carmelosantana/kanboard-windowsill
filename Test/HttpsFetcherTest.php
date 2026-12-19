@@ -326,6 +326,18 @@ class HttpsFetcherTest extends Base
         );
     }
 
+    public function testFixtureModeNeverUsesTheAdminsProxy(): void
+    {
+        $this->assertSame(
+            [CURLOPT_PROXY => '', CURLOPT_NOPROXY => '*'],
+            HttpsFetcher::proxyOptionsFor(true, 'proxy.internal', '8080', 'localhost', 'user', 'secret')
+        );
+        $this->assertSame(
+            HttpsFetcher::proxyOptions('proxy.internal', '8080', 'localhost', 'user', 'secret'),
+            HttpsFetcher::proxyOptionsFor(false, 'proxy.internal', '8080', 'localhost', 'user', 'secret')
+        );
+    }
+
     public function testEnvironmentProxyIsIgnored(): void
     {
         $fetcher = $this->local();

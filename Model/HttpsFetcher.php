@@ -52,7 +52,7 @@ class HttpsFetcher
             return $this->transfer($url, $this->protocols());
         }
         $target = $fixture.'/'.strtolower($parts['host']).($parts['path'] ?? '/').(isset($parts['query']) ? '?'.$parts['query'] : '');
-        return $this->transfer($target, 'http,https');
+        return $this->transfer($target, 'http,https', true);
     }
 
     /**
@@ -94,7 +94,7 @@ class HttpsFetcher
         return self::TIMEOUT;
     }
 
-    private function transfer(string $url, string $protocols): string
+    private function transfer(string $url, string $protocols, bool $fixture = false): string
     {
         if (!function_exists('curl_init')) {
             throw new ProviderException('Provider transport is unavailable');
@@ -127,8 +127,8 @@ class HttpsFetcher
             curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 0);
             curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
         }
-        curl_setopt_array($curl, self::proxyOptions(
-            HTTP_PROXY_HOSTNAME, HTTP_PROXY_PORT, HTTP_PROXY_EXCLUDE, HTTP_PROXY_USERNAME, HTTP_PROXY_PASSWORD
+        curl_setopt_array($curl, self::proxyOptionsFor(
+            $fixture, HTTP_PROXY_HOSTNAME, HTTP_PROXY_PORT, HTTP_PROXY_EXCLUDE, HTTP_PROXY_USERNAME, HTTP_PROXY_PASSWORD
         ));
 
         $ok = curl_exec($curl);
@@ -142,6 +142,16 @@ class HttpsFetcher
             throw new ProviderException('Provider returned an unexpected status');
         }
         return $body;
+    }
+
+    /**
+     * A fixture request never goes through a proxy, the admin's included: it is meant for one local server only.
+     */
+    public static function proxyOptionsFor(bool $fixture, string $host, string $port, string $exclude, string $username, string $password): array
+    {
+        return $fixture
+            ? [CURLOPT_PROXY => '', CURLOPT_NOPROXY => '*']
+            : self::proxyOptions($host, $port, $exclude, $username, $password);
     }
 
     /**
