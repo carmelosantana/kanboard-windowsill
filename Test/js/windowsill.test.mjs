@@ -210,3 +210,170 @@ test('a pending answer without retry-after schedules nothing', async () => {
 
   assert.equal(doc.parent.replaced.length, 1);
 });
+
+// ---- Tabs ----
+
+// A tab-aware fake: a section holding a tablist with buttons and the panels they control.
+// Writes to `style` throw, so the script can never set inline styles.
+function node(tag, attrs = {}) {
+  const n = {
+    tag, attrs: { ...attrs }, listeners: {}, children: [], parentNode: null, focused: false,
+    getAttribute: (k) => (k in n.attrs ? n.attrs[k] : null),
+    setAttribute: (k, v) => { if (k === 'style') throw new Error('style must not be written'); n.attrs[k] = String(v); },
+    removeAttribute: (k) => { delete n.attrs[k]; },
+    hasAttribute: (k) => k in n.attrs,
+    addEventListener: (type, fn) => { (n.listeners[type] = n.listeners[type] || []).push(fn); },
+    focus: () => { n.focused = true; },
+    matches: (sel) => sel === 'section.windowsill' && tag === 'section',
+    dispatch(type, extra = {}) {
+      let prevented = false;
+      const ev = { type, target: n, key: extra.key, preventDefault: () => { prevented = true; } };
+      for (let cur = n; cur; cur = cur.parentNode) (cur.listeners[type] || []).forEach((fn) => fn(ev));
+      return prevented;
+    },
+    append(...kids) { kids.forEach((k) => { k.parentNode = n; n.children.push(k); }); return n; },
+    all() { return n.children.flatMap((c) => [c, ...c.all()]); },
+    querySelectorAll(sel) {
+      const m = sel.match(/^\[role="(\w+)"\]$/);
+      return m ? n.all().filter((c) => c.attrs.role === m[1]) : [];
+    },
+    querySelector(sel) {
+      if (sel.startsWith('#')) return n.all().find((c) => c.attrs.id === sel.slice(1)) || null;
+      return n.querySelectorAll(sel)[0] || null;
+    },
+  };
+  Object.defineProperty(n, 'style', { get() { throw new Error('style must not be touched'); }, set() { throw new Error('style must not be written'); } });
+  return n;
+}
+
+const NAMES = ['hourly', 'days', 'almanac'];
+function card() {
+  const section = node('section', { class: 'windowsill' });
+  const list = node('div', { role: 'tablist', hidden: '' });
+  const tabs = NAMES.map((name, i) => node('button', {
+    role: 'tab', id: `windowsill-tab-${name}`, 'aria-controls': `windowsill-panel-${name}`,
+    'aria-selected': i === 0 ? 'true' : 'false', 'data-windowsill-tab': name, ...(i === 0 ? {} : { tabindex: '-1' }),
+  }));
+  list.append(...tabs);
+  const panels = NAMES.map((name) => node('div', { role: 'tabpanel', id: `windowsill-panel-${name}` }));
+  section.append(list, ...panels);
+  return { section, list, tabs, panels };
+}
+
+function memory(initial = {}) {
+  const data = { ...initial };
+  return { data, getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); } };
+}
+
+const tabsApi = () => load(fakeDoc([]));
+const selected = ({ tabs }) => tabs.filter((t) => t.attrs['aria-selected'] === 'true').map((t) => t.attrs['data-windowsill-tab']);
+const shown = ({ panels }) => panels.filter((p) => !('hidden' in p.attrs)).map((p) => p.attrs.id);
+
+test('binding turns the tabs on and shows only the first panel', () => {
+  const c = card();
+  tabsApi().bindTabs(c.section, memory());
+
+  assert.ok(c.section.hasAttribute('data-windowsill-tabs'));
+  assert.ok(!c.list.hasAttribute('hidden'), 'tablist shown');
+  assert.deepEqual(selected(c), ['hourly']);
+  assert.deepEqual(shown(c), ['windowsill-panel-hourly']);
+});
+
+test('a click selects that tab, hides the other panels and remembers it', () => {
+  const c = card();
+  const store = memory();
+  tabsApi().bindTabs(c.section, store);
+
+  c.tabs[2].dispatch('click');
+
+  assert.deepEqual(selected(c), ['almanac']);
+  assert.deepEqual(shown(c), ['windowsill-panel-almanac']);
+  assert.equal(c.tabs[2].attrs.tabindex, '0');
+  assert.equal(c.tabs[0].attrs.tabindex, '-1');
+  assert.equal(store.data['windowsill.tab'], 'almanac');
+});
+
+test('arrow keys, Home and End move the selection and focus, wrapping around', () => {
+  const c = card();
+  tabsApi().bindTabs(c.section, memory());
+
+  assert.ok(c.tabs[0].dispatch('keydown', { key: 'ArrowRight' }), 'handled keys prevent default');
+  assert.deepEqual(selected(c), ['days']);
+  assert.ok(c.tabs[1].focused);
+
+  c.tabs[1].dispatch('keydown', { key: 'End' });
+  assert.deepEqual(selected(c), ['almanac']);
+  c.tabs[2].dispatch('keydown', { key: 'ArrowRight' });
+  assert.deepEqual(selected(c), ['hourly'], 'wraps to the first');
+  c.tabs[0].dispatch('keydown', { key: 'ArrowLeft' });
+  assert.deepEqual(selected(c), ['almanac'], 'wraps to the last');
+  c.tabs[2].dispatch('keydown', { key: 'Home' });
+  assert.deepEqual(selected(c), ['hourly']);
+
+  assert.equal(c.tabs[0].dispatch('keydown', { key: 'a' }), false, 'other keys pass through');
+  assert.deepEqual(selected(c), ['hourly']);
+});
+
+test('the remembered tab is selected when binding', () => {
+  const c = card();
+  tabsApi().bindTabs(c.section, memory({ 'windowsill.tab': 'days' }));
+
+  assert.deepEqual(selected(c), ['days']);
+  assert.deepEqual(shown(c), ['windowsill-panel-days']);
+});
+
+test('a bad stored value is ignored', () => {
+  const c = card();
+  tabsApi().bindTabs(c.section, memory({ 'windowsill.tab': 'constructor' }));
+
+  assert.deepEqual(selected(c), ['hourly']);
+});
+
+test('storage that throws is ignored, and so is no storage', () => {
+  const broken = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('quota'); } };
+  const c = card();
+  tabsApi().bindTabs(c.section, broken);
+  c.tabs[1].dispatch('click');
+  assert.deepEqual(selected(c), ['days']);
+
+  const d = card();
+  tabsApi().bindTabs(d.section, null);
+  d.tabs[2].dispatch('click');
+  assert.deepEqual(selected(d), ['almanac']);
+});
+
+test('binding twice does not double the listeners', () => {
+  const c = card();
+  const api = tabsApi();
+  api.bindTabs(c.section, memory());
+  api.bindTabs(c.section, memory());
+
+  assert.equal(c.tabs[0].listeners.click.length, 1);
+});
+
+test('a card whose tab has no panel stays as it is', () => {
+  const c = card();
+  c.section.children.pop(); // drop the almanac panel
+  tabsApi().bindTabs(c.section, memory());
+
+  assert.ok(!c.section.hasAttribute('data-windowsill-tabs'));
+  assert.ok(c.list.hasAttribute('hidden'));
+  assert.equal(shown(c).length, 3, 'no panel hidden');
+});
+
+test('a refreshed card gets its tabs bound', async () => {
+  const widget = pending();
+  const c = card();
+  c.section.parentNode = null;
+  const doc = fakeDoc([widget], { [FRESH]: [c.section] });
+
+  await load(doc, { localStorage: memory({ 'windowsill.tab': 'almanac' }) }).refreshAll(doc, recorder(response(FRESH)));
+
+  assert.deepEqual(doc.parent.replaced, [[c.section, widget]]);
+  assert.ok(c.section.hasAttribute('data-windowsill-tabs'));
+  assert.deepEqual(selected(c), ['almanac']);
+});
+
+test('the script never writes style', () => {
+  assert.doesNotMatch(src, /\.style\b|setAttribute\(\s*['"]style/);
+});
