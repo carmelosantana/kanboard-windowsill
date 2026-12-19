@@ -18,7 +18,7 @@ class Plugin extends Base
     {
         // Our own transport, not core's Client: no redirects, four fixed hosts, bounded time and size.
         $this->container['windowsillHttp'] = function ($c) {
-            return new HttpsFetcher($c);
+            return new HttpsFetcher($c, HttpsFetcher::fixtureUrlFromEnvironment());
         };
         $this->container['windowsillClient'] = function ($c) {
             return new OpenMeteoClient($c);

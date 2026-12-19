@@ -82,6 +82,13 @@ The server talks only to `api.open-meteo.com`, `geocoding-api.open-meteo.com`,
 (any 3xx is a failure), gives up after 5 seconds, and stops reading a response past 64 KB. Kanboard's
 proxy and certificate settings (`HTTP_PROXY_*`, `HTTP_VERIFY_SSL_CERTIFICATE`) still apply.
 
+**For test stacks only:** when php-fpm's environment sets `WINDOWSILL_FIXTURE_URL` to a bare origin such as
+`http://host.docker.internal:11998`, every one of those requests goes to that server instead, with the Open-Meteo
+host as the first path segment (`/api.open-meteo.com/v1/forecast?…`). The plugin reads it from the server's
+environment only, never from a request or a setting. A value that is more than an origin stops every request.
+Leave it unset in production. The directory screenshots use it with `scripts/screenshots/fake-net.mjs`, so they
+need no internet.
+
 ## Limits
 
 Every search and forecast fetch shares the Kanboard server's Open-Meteo quota, which is counted per IP

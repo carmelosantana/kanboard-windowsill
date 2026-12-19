@@ -8,6 +8,12 @@ if ($hits) {
 
 header('Content-Type: application/json');
 
+// The fixture-URL tests: each Open-Meteo host arrives as the first path segment.
+if (preg_match('#^/(api|geocoding-api|air-quality-api|archive-api)\.open-meteo\.com/v1/#', $path)) {
+    echo '{"fixture":true}';
+    return;
+}
+
 switch ($path) {
     case '/ok':
     case '/secret':
