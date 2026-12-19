@@ -129,14 +129,15 @@ class OpenMeteoClient
     }
 
     /**
-     * True for a place query searchPlaces() accepts: a string of 2 to 100 characters after trimming.
+     * True for a place query searchPlaces() accepts: a UTF-8 string of 2 to 100 characters after trimming.
      */
     public static function isValidQuery(mixed $query): bool
     {
-        if (!is_string($query)) {
+        // Bytes that are not UTF-8 would still count as characters below, and then go to the provider.
+        if (!is_string($query) || !mb_check_encoding($query, 'UTF-8')) {
             return false;
         }
-        $length = mb_strlen(trim($query));
+        $length = mb_strlen(trim($query), 'UTF-8');
         return $length >= 2 && $length <= self::MAX_NAME;
     }
 

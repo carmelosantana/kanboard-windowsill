@@ -300,7 +300,12 @@ class WindowsillControllerTest extends Base
 
     public static function malformedQueries(): array
     {
-        return ['q array' => [['q' => ['x']]], 'q missing' => [[]]];
+        return [
+            'q array' => [['q' => ['x']]],
+            'q missing' => [[]],
+            // Bytes that are not UTF-8 are no place name: refused before any budget or lookup, and never echoed.
+            'q not UTF-8' => [['q' => "\xff\xfe<b>"]],
+        ];
     }
 
     /**
