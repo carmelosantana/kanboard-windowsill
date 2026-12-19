@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 — unreleased
+## 0.4.0 — 2026-12-19
 
 - The dashboard card is rebuilt on Harbor 2.8 tokens and progress slots, with Kanboard colour fallbacks:
   a header with today's weather art, frosted-glass panels over the art, and solid panels when blur or
