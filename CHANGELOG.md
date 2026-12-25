@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 — Unreleased
+## 0.5.0 — 2026-12-25
 
 - Apps can show the weather too: the JSON-RPC method `refreshMyWeather` returns the same card as `getMyWeather`
   and first fetches the forecast when it is due, under the same limits as the dashboard.

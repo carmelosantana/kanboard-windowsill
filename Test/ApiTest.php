@@ -233,7 +233,7 @@ class ApiTest extends Base
         $caller = (new \ReflectionClass(\Kanboard\Plugin\McpServer\Mcp\ProcedureCaller::class))->newInstanceWithoutConstructor();
         $specs = new \ReflectionMethod(\Kanboard\Plugin\McpServer\Tools\Providers::class, 'specs');
 
-        $result = $specs->invoke(null, json_decode(file_get_contents(__DIR__.'/../mcp-tools.json'), flags: JSON_THROW_ON_ERROR), $registry, $caller, []);
+        $result = $specs->invoke(null, json_decode(file_get_contents(__DIR__.'/../mcp-tools.json'), flags: JSON_THROW_ON_ERROR), $registry, $caller, [], new \Psr\Log\NullLogger(), 'Windowsill');
 
         $this->assertCount(1, $result);
     }
