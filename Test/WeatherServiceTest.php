@@ -361,6 +361,51 @@ class WeatherServiceTest extends Base
         $this->assertSame(self::NOW - 7200, $vm['fetched_at']);
     }
 
+    /** A throttle on which another refresh finishes just before this one gets the lease. */
+    private function finishAnotherRefreshFirst(\Closure $finish): void
+    {
+        $this->container['windowsillThrottle'] = new class($this->container, $finish) extends Throttle {
+            public function __construct(\Pimple\Container $c, private \Closure $finish) { parent::__construct($c); }
+            public function claimRefresh(int $userId, int $now): ?string
+            {
+                ($this->finish)();
+                return parent::claimRefresh($userId, $now);
+            }
+        };
+    }
+
+    public function testAForecastStoredWhileWaitingForTheLeaseIsNotFetchedAgain(): void
+    {
+        $this->client(0);
+        $berlin = $this->saveBerlin();
+        $this->finishAnotherRefreshFirst(fn () => $this->writeCache($berlin, self::NOW - 16));
+
+        $vm = $this->service()->refresh($this->userId, self::NOW);
+        $this->assertSame('fresh', $vm['state']);
+        $this->assertSame(self::NOW - 16, $vm['fetched_at']);
+    }
+
+    public function testAFailureRecordedWhileWaitingForTheLeaseBacksOff(): void
+    {
+        $this->client(0);
+        $this->saveBerlin();
+        $this->finishAnotherRefreshFirst(fn () => $this->container['windowsillCache']->markFailed($this->userId, self::NOW - 16));
+
+        $this->assertSame('unavailable', $this->service()->refresh($this->userId, self::NOW)['state']);
+        $this->assertNotNull($this->container['windowsillThrottle']->claimRefresh($this->userId, self::NOW), 'lease released');
+    }
+
+    public function testAPlaceChangedWhileWaitingForTheLeaseIsTheOneFetched(): void
+    {
+        $client = $this->client(1);
+        $this->saveBerlin();
+        $this->finishAnotherRefreshFirst(fn () => $this->container['windowsillLocation']->save($this->userId, self::PARIS));
+
+        $vm = $this->service()->refresh($this->userId, self::NOW);
+        $this->assertSame('fresh', $vm['state']);
+        $this->assertStringStartsWith('Paris', $vm['location']['label']);
+    }
+
     public function testUnitToggleWithinFetchSpacingIsPending(): void
     {
         $this->client(1);

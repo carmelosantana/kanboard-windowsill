@@ -56,10 +56,11 @@ class WeatherService extends Base
         ]);
     }
 
-    private function resolve(int $userId, int $now, bool $fetch): array
+    /** @param ?float $leasedSince when the refresh that now holds the lease started, or null without a lease */
+    private function resolve(int $userId, int $now, bool $fetch, ?float $leasedSince = null): array
     {
         // The refresh's own start, for the optional-call deadline and the budget clock (spec R1).
-        $started = $this->clock();
+        $started = $leasedSince ?? $this->clock();
         $art = $this->windowsillLocation->art($userId);
         $location = $this->windowsillLocation->get($userId);
         if ($location === null) {
@@ -88,6 +89,9 @@ class WeatherService extends Base
         if (!$fetch) {
             return self::pending($location, $entry, $age, $now, 0, $extra);
         }
+        if ($leasedSince !== null) {
+            return $this->fetchAll($userId, $location, $key, $entry, $age, $now, $extra, $started);
+        }
 
         $wait = $this->windowsillThrottle->fetchWaitSeconds($userId, $now);
         $lease = $wait > 0 ? null : $this->windowsillThrottle->claimRefresh($userId, $now);
@@ -103,7 +107,8 @@ class WeatherService extends Base
             if ($wait > 0) {
                 return self::pending($location, $entry, $age, $now, self::retryAfter($wait), $extra);
             }
-            return $this->fetchAll($userId, $location, $key, $entry, $age, $now, $extra, $started);
+            // Everything read above may be older than what that request stored, so decide again under the lease.
+            return $this->resolve($userId, $now, true, $started);
         } finally {
             $this->windowsillThrottle->releaseRefresh($userId, $lease);
         }

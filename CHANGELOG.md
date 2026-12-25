@@ -5,6 +5,7 @@
 - Apps can show the weather too: the JSON-RPC method `refreshMyWeather` returns the same card as `getMyWeather`
   and first fetches the forecast when it is due, under the same limits as the dashboard.
 - Windowsill announces itself to Beige Code through ModMenu 1.14 (`beige:addons`). Nothing changes without it.
+- Two refreshes at the same moment no longer fetch the forecast twice, or again right after a failure.
 
 ## 0.4.0 — 2026-12-19
 
