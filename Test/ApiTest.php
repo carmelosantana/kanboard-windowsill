@@ -32,12 +32,12 @@ class ApiTest extends Base
         $api->method('getProcedureHandler')->willReturn((new Server())->getProcedureHandler());
         $this->container['api'] = $api;
 
-        // The procedure reads the cache only: any provider call fails the test.
+        (new Plugin($this->container))->initialize();
+
+        // Reading the card never calls the provider. The refresh tests put their own client here.
         $client = $this->createMock(OpenMeteoClient::class);
         $client->expects($this->never())->method($this->anything());
         $this->container['windowsillClient'] = $client;
-
-        (new Plugin($this->container))->initialize();
 
         $users = new UserModel($this->container);
         $this->alice = $users->create(['username' => 'alice']);
@@ -61,9 +61,44 @@ class ApiTest extends Base
         return $forecast;
     }
 
-    private function rpc(array $params = []): mixed
+    private function rpc(array $params = [], string $method = 'getMyWeather'): mixed
     {
-        return $this->container['api']->getProcedureHandler()->executeProcedure('getMyWeather', $params);
+        return $this->container['api']->getProcedureHandler()->executeProcedure($method, $params);
+    }
+
+    public function testARefreshFetchesADueForecastOnceAndAnswersLikeARead(): void
+    {
+        $this->container['windowsillLocation']->save($this->alice, self::BERLIN, 'metric');
+        $forecast = WindowsillHarness::forecast(gmdate('Y-m-d', $this->now + 3600), temp: 9.5);
+        unset($this->container['windowsillClient']);
+        $client = $this->createMock(OpenMeteoClient::class);
+        $client->expects($this->once())->method('forecast')->willReturn($forecast);
+        $this->container['windowsillClient'] = $client;
+        $this->loginAs($this->alice);
+
+        $this->assertSame('pending', $this->rpc()['state']);
+        $answer = $this->rpc(method: 'refreshMyWeather');
+        $this->assertSame(self::KEYS, array_keys($answer));
+        $this->assertSame('fresh', $answer['state']);
+        $this->assertSame(9.5, $answer['forecast']['current']['temp']);
+        $this->assertStringNotContainsString('52.52', json_encode($answer));
+        $this->assertSame($answer, $this->rpc(method: 'refreshMyWeather'));
+    }
+
+    public function testARefreshIsRefusedToTheApplicationToken(): void
+    {
+        $this->loginAs($this->alice);
+        $this->apiUsername = 'jsonrpc';
+
+        $this->expectException(AccessDeniedException::class);
+        $this->rpc(method: 'refreshMyWeather');
+    }
+
+    public function testItAnnouncesItselfToBeigeCode(): void
+    {
+        $announced = array_map(fn ($listener) => $listener(), $this->container['hook']->getListeners('beige:addons'));
+
+        $this->assertSame([[['id' => 'weather', 'api' => 1, 'scope' => 'account']]], $announced);
     }
 
     public function testEachUserGetsOnlyTheirOwnCard(): void

@@ -41,11 +41,12 @@ class Plugin extends Base
 
         $this->helper->register('windowsill', WindowsillHelper::class);
 
-        // JSON-RPC for agents: a named callback, so nothing else on the class is callable. Kanboard always has
+        // JSON-RPC for agents: named callbacks, so nothing else on the class is callable. Kanboard always has
         // its JSON-RPC server; only a bare test container lacks one.
         if (isset($this->container['api'])) {
             $procedure = new WeatherProcedure($this->container);
             $this->container['api']->getProcedureHandler()->withCallback('getMyWeather', $procedure->getMyWeather(...));
+            $this->container['api']->getProcedureHandler()->withCallback('refreshMyWeather', $procedure->refreshMyWeather(...));
         }
 
         foreach (['settings', 'search', 'save', 'units', 'remove', 'widget'] as $action) {
@@ -56,6 +57,8 @@ class Plugin extends Base
             $controller === 'WindowsillController' && $plugin === 'Windowsill'
                 && in_array(strtolower($this->router->getAction()), ['settings', 'search'], true) ? ['settings'] : []
         );
+        // Tells Beige Code what it can show for this account.
+        $this->hook->on('beige:addons', static fn (): array => [['id' => 'weather', 'api' => 1, 'scope' => 'account']]);
         $this->hook->on('template:dashboard:show:before-filter-box', [
             'template' => 'Windowsill:dashboard/widget',
             // Only on your own dashboard: an admin viewing someone else's never sees their location.
@@ -90,7 +93,7 @@ class Plugin extends Base
     public function getPluginName(): string        { return 'Windowsill'; }
     public function getPluginDescription(): string { return t('A per-user weather widget on the Kanboard dashboard: current conditions, hourly and 7-day forecasts, air quality, an almanac of past years and weather art.'); }
     public function getPluginAuthor(): string      { return 'Carmelo Santana'; }
-    public function getPluginVersion(): string     { return '0.4.0'; }
+    public function getPluginVersion(): string     { return '0.5.0'; }
     public function getPluginHomepage(): string    { return 'https://github.com/carmelosantana/kanboard-windowsill'; }
     public function getCompatibleVersion(): string { return '>=1.2.47'; }
 }

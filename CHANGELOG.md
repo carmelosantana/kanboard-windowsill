@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 — Unreleased
+
+- Apps can show the weather too: the JSON-RPC method `refreshMyWeather` returns the same card as `getMyWeather`
+  and first fetches the forecast when it is due, under the same limits as the dashboard.
+- Windowsill announces itself to Beige Code through ModMenu 1.14 (`beige:addons`). Nothing changes without it.
+
 ## 0.4.0 — 2026-12-19
 
 - The dashboard card is rebuilt on Harbor 2.8 tokens and progress slots, with Kanboard colour fallbacks:
